@@ -27,7 +27,7 @@ public class UserObject : VariantObject
 	/// <remarks>
 	/// Composite bases are used when user-defined classes inherit from a native constructable class.
 	/// </remarks>
-	public VariantObject CompositeBase { get; set; }
+	public VariantObject NativeComponent { get; set; }
 
 	public override string ToStringVolatile()
 	{

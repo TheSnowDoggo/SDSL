@@ -2,27 +2,25 @@
 
 namespace SDSL.Native;
 
-public class NativeStringBuilder : VariantObject
+public class NativeStringBuilder
+	: VariantObject
 {
-	private readonly StringBuilder _sb;
+	private readonly StringBuilder _sb = new StringBuilder();
 
-	public NativeStringBuilder()
-	{
-		_sb = new StringBuilder();
-	}
+	public NativeStringBuilder() { }
 
 	public static NativeClass Class { get; } = NativeClass.InheritObject("StringBuilder");
 
 	public override VariantClass ObjectClass => Class;
 
+	[PropertyExport]
+	public Variant size => _sb.Length;
+	
 	[ConstructorExport]
 	public static Variant _new()
 	{
 		return new NativeStringBuilder();
 	}
-
-	[PropertyExport]
-	public Variant size => _sb.Length;
 	
 	[FunctionInfo("index")]
 	[FunctionExport("Number", Name = "get[]")]

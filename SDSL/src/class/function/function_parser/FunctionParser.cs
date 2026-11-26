@@ -438,10 +438,7 @@ public class FunctionParser
 
 		_stream.Consume(TokenType.CloseBrace);
 		
-		if (openScope)
-		{
-			Allocator.CloseScope();
-		}
+		Allocator.CloseScope();
 
 		return statements.ToArray();
 	}

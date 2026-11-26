@@ -3,7 +3,9 @@ using System.Text;
 
 namespace SDSL.Native;
 
-public class PackedNumberArray : VariantObject, IReadOnlyCollection<Variant>
+public class PackedNumberArray
+	: VariantObject
+	, IReadOnlyCollection<Variant>
 {
 	public const string ClassName = "PackedNumberArray";
 	
@@ -24,6 +26,9 @@ public class PackedNumberArray : VariantObject, IReadOnlyCollection<Variant>
 	public override VariantClass ObjectClass => Class;
 
 	public int Count => _array.Length;
+	
+	[PropertyExport("Number")]
+	public Variant size => _array.Length;
 
 	[FunctionInfo("size")]
 	[ConstructorExport("Number", ReturnType = ClassName)]
@@ -31,9 +36,6 @@ public class PackedNumberArray : VariantObject, IReadOnlyCollection<Variant>
 	{
 		return new PackedNumberArray(args[0].AsInt32());
 	}
-
-	[PropertyExport("Number")]
-	public Variant size => _array.Length;
 
 	[FunctionExport("Number", MaxArgs = -1)]
 	public static Variant create(Variant[] args)

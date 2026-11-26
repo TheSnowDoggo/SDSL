@@ -266,7 +266,8 @@ public readonly struct Variant : IEquatable<Variant>
 	/// <param name="variantObject">The resulting <typeparamref name="TObject"/> or null if the variant is invalid.</param>
 	/// <typeparam name="TObject">The <see cref="VariantObject"/> to cast to.</typeparam>
 	/// <returns><see langword="true"/> if the variant is successfully interpreted; otherwise, <see langword="false"/>.</returns>
-	public bool TryAsVariantObject<TObject>([NotNullWhen(true)] out TObject variantObject)
+	public bool TryAsVariantObject<TObject>(
+		[NotNullWhen(true)] out TObject variantObject)
 		where TObject : VariantObject
 	{
 		if (_variantType != VariantType.Object
@@ -277,6 +278,28 @@ public readonly struct Variant : IEquatable<Variant>
 		}
 
 		variantObject = obj;
+		return true;
+	}
+
+	public bool TryAsCollection(
+		[NotNullWhen(true)] out IEnumerable<Variant> collection)
+	{
+		collection = null;
+		
+		if (_variantType != VariantType.Object)
+		{
+			return false;
+		}
+
+		VariantObject obj = (VariantObject)_object;
+
+		if (!obj.GetType().IsAssignableTo(typeof(IEnumerable<Variant>)))
+		{
+			return false;
+		}
+		
+		collection = (IEnumerable<Variant>)obj;
+
 		return true;
 	}
 
@@ -392,15 +415,13 @@ public readonly struct Variant : IEquatable<Variant>
 		return Class.IsAssignableTo(variantClass);
 	}
 	
-	internal TObject NativeCast<TObject>()
+	public TObject NativeCast<TObject>()
 		where TObject : VariantObject
 	{
 		if (_object is TObject variantObject)
-		{
 			return variantObject;
-		}
 
-		return (TObject)((UserObject)_object).CompositeBase;
+		return (TObject)((UserObject)_object).NativeComponent;
 	}
 	
 	private static unsafe double PackDateTime(DateTime value)

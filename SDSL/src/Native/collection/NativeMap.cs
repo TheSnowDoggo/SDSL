@@ -3,7 +3,9 @@ using System.Text;
 
 namespace SDSL.Native;
 
-public class NativeMap : VariantObject, IReadOnlyCollection<Variant>
+public class NativeMap
+    : VariantObject
+    ,IReadOnlyCollection<Variant>
 {
     private readonly Dictionary<Variant, Variant> _values;
 
@@ -22,6 +24,9 @@ public class NativeMap : VariantObject, IReadOnlyCollection<Variant>
     public override VariantClass ObjectClass => Class;
 
     public int Count => _values.Count;
+    
+    [PropertyExport]
+    public Variant size => _values.Count;
 
     public void Add(Variant key, Variant value)
     {
@@ -33,9 +38,6 @@ public class NativeMap : VariantObject, IReadOnlyCollection<Variant>
     {
         return new NativeMap();
     }
-
-    [PropertyExport]
-    public Variant size => _values.Count;
 
     [FunctionInfo("key")]
     [FunctionExport("Any", Name = "get[]")]

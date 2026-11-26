@@ -19,11 +19,6 @@ public class ConstructorExpression : Expression
     {
         Function constructor = _variantClass.Constructor;
         
-        if (constructor == null)
-        {
-            throw new RuntimeException($"Class {_variantClass} is not a constructable type.");
-        }
-
         Variant[] args = InvokeHelpers.EvaluateArgs(variables, _argumentList);
         
         try

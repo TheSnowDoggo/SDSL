@@ -382,9 +382,9 @@ public static class NativeClassFactory
 		NativeFunctionInvoke invoke = BindMethodInvoke(methodInfo, instanceMethodBinder, out bool isStatic);
 
 		FunctionInfoAttribute infoAttribute = methodInfo.GetCustomAttribute<FunctionInfoAttribute>();
-			
-		FunctionSignature signature = CreateFunctionSignature(exportAttribute, infoAttribute);
 
+		FunctionSignature signature = CreateFunctionSignature(exportAttribute, infoAttribute);
+		
 		NativeFunction function = new NativeFunction(
 			name,
 			nativeClass,
@@ -489,7 +489,9 @@ public static class NativeClassFactory
 		}
 	}
 
-	private static NativeFunctionInvoke BindInstanceMethod<TObject>(MethodInfo methodInfo, FunctionFlags flags)
+	private static NativeFunctionInvoke BindInstanceMethod<TObject>(
+		MethodInfo methodInfo,
+		FunctionFlags flags)
 		where TObject : VariantObject
 	{
 		if (flags.HasFunctionFlags(FunctionFlags.Void))

@@ -357,7 +357,7 @@ public static class StringClass
     }
 
     [FunctionInfo("format", "args..")]
-    [FunctionExport("String", MaxArgs = -1)]
+    [FunctionExport("String", "Any", MinArgs = 1, MaxArgs = -1)]
     public static Variant format(Variant[] args)
     {
         return args.Length switch
@@ -416,6 +416,13 @@ public static class StringClass
 
                 if (string.IsNullOrWhiteSpace(indexStr))
                 {
+                    if (args.Length == 1)
+                    {
+                        sb.Append(format, i, 1 + close - i);
+                        i = close;
+                        continue;
+                    }
+                    
                     if (argIndex >= args.Length - 1)
                     {
                         index = args.Length - 2;

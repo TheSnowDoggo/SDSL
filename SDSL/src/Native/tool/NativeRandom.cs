@@ -1,6 +1,7 @@
 namespace SDSL.Native;
 
-public class NativeRandom : VariantObject
+public class NativeRandom
+    : VariantObject
 {
     private readonly Random _random;
 

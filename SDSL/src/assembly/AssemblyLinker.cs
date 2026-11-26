@@ -5,7 +5,7 @@ namespace SDSL;
 
 public class AssemblyLinker
 {
-	public const string EntryPointName = "main";
+	private const string EntryPointName = "main";
 	
 	private readonly VariantAssembly _assembly;
 
@@ -41,13 +41,16 @@ public class AssemblyLinker
 	
 	private void BuildInheritanceTree(VariantClass rootClass)
 	{
-		var baseClassSet = new HashSet<VariantClass>();
+		// Inheritance set
+		HashSet<VariantClass> baseClassSet = [];
 		
-		var functionMap = new Dictionary<string, Function>();
-		var propertyMap = new Dictionary<string, Property>();
-		var constantMap = new Dictionary<string, Constant>();
+		// Class member maps
+		Dictionary<string, Function> functionMap = [];
+		Dictionary<string, Property> propertyMap = [];
+		Dictionary<string, Constant> constantMap = [];
 		
-		var userClassStack = new Stack<UserClass>();
+		// User inheritance stack
+		Stack<UserClass> userClassStack = [];
 
 		VariantClass currentClass = rootClass;
 
@@ -122,16 +125,14 @@ public class AssemblyLinker
 			userRootClass.UserConstructor.CompositeClass = compositeClass;
 		}
 			
-		AllocateInstanceFields(userClassStack);
+		if (userClassStack.Count != 0)
+		{
+			AllocateInstanceFields(userClassStack);
+		}
 	}
 
 	private static void AllocateInstanceFields(Stack<UserClass> userClassStack)
 	{
-		if (userClassStack.Count == 0)
-		{
-			return;
-		}
-
 		UserClass firstClass = userClassStack.Peek();
 
 		var instanceFields = new List<UserInstanceProperty>();
@@ -166,40 +167,41 @@ public class AssemblyLinker
 
 	private void LinkNativeFunctions(NativeClass nativeClass)
 	{
+		if (nativeClass.Constructor != null)
+		{
+			LinkFunction(nativeClass.Constructor);
+		}
+		
 		foreach (NativeFunction function in nativeClass.LocalNativeFunctions)
 		{
-			LinkNativeArguments(function);
-			
-			LinkReturnType(function);
+			LinkFunction(function);
 		}
 	}
 	
 	private void LinkUserFunctions(UserClass userClass)
 	{
+		if (userClass.Constructor != null)
+		{
+			LinkFunction(userClass.Constructor);
+		}
+		
 		foreach (UserFunction function in userClass.LocalUserFunctions)
 		{
-			LinkNativeArguments(function);
-
-			LinkReturnType(function);
+			LinkFunction(function);
 
 			if (function.IsStatic && function.Name == EntryPointName)
 			{
-				RegisterEntryPoint(function);
+				if (_assembly.EntryPoint != null)
+				{
+					throw new ParserException(function,
+						$"Duplicate entry point {function.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
+				}
+
+				ValidateEntryPoint(function);
+
+				_assembly.EntryPoint = function;
 			}
 		}
-	}
-
-	private void RegisterEntryPoint(UserFunction entryPoint)
-	{
-		if (_assembly.EntryPoint != null)
-		{
-			throw new ParserException(entryPoint,
-				$"Duplicate entry point {entryPoint.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
-		}
-
-		ValidateEntryPoint(entryPoint);
-
-		_assembly.EntryPoint = entryPoint;
 	}
 
 	private static void ValidateEntryPoint(UserFunction entryPoint)
@@ -226,7 +228,7 @@ public class AssemblyLinker
 		}
 	}
 
-	private void LinkNativeArguments(Function function)
+	private void LinkArguments(Function function)
 	{
 		FunctionArgument[] arguments = function.Signature.Arguments;
 			
@@ -273,6 +275,12 @@ public class AssemblyLinker
 
 		signature.ReturnType = returnType;
 		signature.PrototypeReturnType = null;
+	}
+
+	private void LinkFunction(Function function)
+	{
+		LinkArguments(function);
+		LinkReturnType(function);
 	}
 
 	private void LinkProperties(VariantClass variantClass)

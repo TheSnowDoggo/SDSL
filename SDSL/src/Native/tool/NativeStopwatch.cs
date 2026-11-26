@@ -2,7 +2,8 @@ using System.Diagnostics;
 
 namespace SDSL.Native;
 
-public class NativeStopwatch : VariantObject
+public class NativeStopwatch
+    : VariantObject
 {
     private readonly Stopwatch _sw;
 
@@ -20,14 +21,14 @@ public class NativeStopwatch : VariantObject
 
     public override VariantClass ObjectClass => Class;
 
+    [PropertyExport]
+    public Variant elapsed => _sw.Elapsed;
+    
     [ConstructorExport]
     public static Variant _new()
     {
         return new NativeStopwatch();
     }
-    
-    [PropertyExport]
-    public Variant elapsed => _sw.Elapsed;
 
     [FunctionExport]
     public static Variant start_new()

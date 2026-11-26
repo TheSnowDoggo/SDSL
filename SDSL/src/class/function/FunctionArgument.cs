@@ -26,7 +26,7 @@ public class FunctionArgument
 		sb.Append(Name);
 		sb.Append(": ");
 
-		sb.Append(VariantClass == null ? "Any" : VariantClass);
+		sb.Append(VariantClass == null ? $"proto<{PrototypeClass}>" : VariantClass);
 
 		if (DefaultValue.VariantType != VariantType.Nil)
 		{

@@ -3,7 +3,9 @@ using System.Text;
 
 namespace SDSL.Native;
 
-public class NativeArray : VariantObject, IReadOnlyCollection<Variant>
+public class NativeArray
+    : VariantObject
+    , IReadOnlyCollection<Variant>
 {
     private readonly List<Variant> _values = [];
 
@@ -24,7 +26,10 @@ public class NativeArray : VariantObject, IReadOnlyCollection<Variant>
     
     public List<Variant> Values => _values;
     
-    public static NativeArray Create(int size, Variant defaultValue)
+    [PropertyExport]
+    public Variant size => _values.Count;
+    
+    private static NativeArray Create(int size, Variant defaultValue)
     {
         var values = new List<Variant>(size);
 
@@ -65,8 +70,28 @@ public class NativeArray : VariantObject, IReadOnlyCollection<Variant>
         _ => throw new ArgumentException($"Expected 0 or 1 arguments, got {args.Length}."),
     };
 
-    [PropertyExport]
-    public Variant size => _values.Count;
+    [FunctionInfo("args")]
+    [FunctionExport(MaxArgs = -1)]
+    public static Variant create(Variant[] args)
+    {
+        List<Variant> values = [];
+        
+        for (int i = 0; i < args.Length; i++)
+        {
+            Variant value = args[i];
+
+            if (value.TryAsCollection(out IEnumerable<Variant> collection))
+            {
+                values.AddRange(collection);
+            }
+            else
+            {
+                values.Add(value);
+            }
+        }
+
+        return new NativeArray(values);
+    }
 
     [FunctionInfo("index")]
     [FunctionExport("Number", Name = "get[]")]

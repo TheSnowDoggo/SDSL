@@ -2,7 +2,9 @@ using System.Collections;
 
 namespace SDSL.Native;
 
-public class NativeRange : VariantObject, IEnumerable<Variant>
+public class NativeRange
+    : VariantObject
+    , IEnumerable<Variant>
 {
     private readonly IEnumerable<Variant> _values;
 

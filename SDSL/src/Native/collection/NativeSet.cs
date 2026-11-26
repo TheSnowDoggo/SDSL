@@ -3,7 +3,9 @@ using System.Collections;
 
 namespace SDSL.Native;
 
-public class NativeSet : VariantObject, IReadOnlyCollection<Variant>
+public class NativeSet
+    : VariantObject
+    , IReadOnlyCollection<Variant>
 {
     private readonly HashSet<Variant> _values;
 
@@ -22,6 +24,9 @@ public class NativeSet : VariantObject, IReadOnlyCollection<Variant>
     public override VariantClass ObjectClass => Class;
     
     public int Count => _values.Count;
+    
+    [PropertyExport]
+    public Variant size => _values.Count;
 
     public void Add(Variant value)
     {
@@ -66,9 +71,6 @@ public class NativeSet : VariantObject, IReadOnlyCollection<Variant>
             return new NativeSet(hashSet);
         }
     }
-    
-    [PropertyExport]
-    public Variant size => _values.Count;
     
     [FunctionInfo("value")]
     [FunctionExport("Any")]

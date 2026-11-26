@@ -102,10 +102,12 @@ public class UserConstructor : Function
 
 	private void Construct(Variant self, Variant[] args)
 	{
+		// No user defined constructor
 		if (UserFunction == null)
 		{
 			VariantClass baseClass = _userClass.BaseClass;
 			
+			// No base class, nothing to do
 			if (baseClass == null)
 			{
 				return;
@@ -133,7 +135,11 @@ public class UserConstructor : Function
 
 		if (CompositeClass != null)
 		{
-			self.AsVariantObject<UserObject>().CompositeBase = CreateCompositeBase(nextArgs);
+			VariantObject nativeComponent = CreateCompositeBase(nextArgs);
+			UserObject userComponent = self.AsVariantObject<UserObject>();
+
+			userComponent.NativeComponent = nativeComponent;
+			nativeComponent.UserComponent = userComponent;
 		}
 		else if (_userClass.BaseClass is UserClass nextBaseClass)
 		{

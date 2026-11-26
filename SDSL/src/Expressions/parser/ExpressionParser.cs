@@ -462,6 +462,12 @@ public class ExpressionParser
 		        $"Failed to create constructor call : No class with name '{className}' found.");
         }
 
+        if (variantClass.Constructor == null)
+        {
+	        throw new ParserException(classToken,
+		        $"Failed to create constructor call : Class {className} is not a constructable type.");
+        }
+
         _stream.Consume(TokenType.OpenParen);
 
         Expression[] argumentExpressions = GetParsedArgumentList(TokenType.CloseParen);

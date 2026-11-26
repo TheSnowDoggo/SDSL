@@ -79,7 +79,7 @@ public static class GlobalClass
     }
     
     [FunctionInfo("format", "args..")]
-    [FunctionExport("String", MaxArgs = -1)]
+    [FunctionExport("String", "Any", MinArgs = 1, MaxArgs = -1)]
     public static void printf(Variant[] args)
     {
         Console.Write(StringClass.Format(args[0].AsString(), args));
@@ -93,7 +93,7 @@ public static class GlobalClass
     }
     
     [FunctionInfo("markup_format", "args..")]
-    [FunctionExport("String", MaxArgs = -1)]
+    [FunctionExport("String", "Any", MinArgs = 1, MaxArgs = -1)]
     public static void printf_rich(Variant[] args)
     {
         PrintRich(StringClass.Format(args[0].AsString(), args));
