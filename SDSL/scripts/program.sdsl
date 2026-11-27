@@ -1,5 +1,7 @@
 ﻿class Program {
     static func main() {
+        printf_rich("<fg=cyan>Hello, world!\n");
+        return;
         var game = new TicTacToe();
         game.run_game();
     }
