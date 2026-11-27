@@ -14,18 +14,21 @@ public class ClassParser
 	}
 	
 	private readonly VariantAssembly _assembly;
-	private readonly TokenStream _stream;
-
+	
+	private TokenStream _stream;
 	private UserClass _userClass;
 	
-	public ClassParser(VariantAssembly assembly, TokenStream stream)
+	public ClassParser(VariantAssembly assembly)
 	{
 		_assembly = assembly;
-		_stream = stream;
 	}
 
-	public static void ParseDirectory(VariantAssembly assembly, string directory)
+	public static void ParseDirectory(
+		VariantAssembly assembly,
+		string directory)
 	{
+		var parser = new ClassParser(assembly);
+		
 		foreach (string file in Directory.EnumerateFiles(
 			directory, "*.sdsl", SearchOption.AllDirectories))
 		{
@@ -39,13 +42,15 @@ public class ClassParser
 			}
 
 			TokenStream stream = new TokenStream(tokens);
-		
-			new ClassParser(assembly, stream).Parse();
+			
+			parser.Parse(stream);
 		}
 	}
 
-	public void Parse()
+	public void Parse(TokenStream stream)
 	{
+		_stream = stream;
+		
 		while (!_stream.EndOfStream)
 		{
 			Token head = _stream.Read();
@@ -63,6 +68,9 @@ public class ClassParser
 					$"Got unexpected token {head.TokenType} in class definition.");
 			}
 		}
+
+		_stream = null;
+		_userClass = null;
 	}
 
 	private void ParseClass()
@@ -155,6 +163,7 @@ public class ClassParser
 				}
 				
 				ParseConstant();
+				
 				break;
 			// Constructor definition
 			case TokenType.New:
@@ -165,6 +174,7 @@ public class ClassParser
 				}
 				
 				ParseConstructor();
+				
 				break;
 			default:
 				throw new ParserException(head,

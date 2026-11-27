@@ -2,13 +2,10 @@
 
 namespace SDSL;
 
-public abstract class Function : VariantObject
+public abstract partial class Function
+	: VariantObject
 {
 	public const int AnyArgs = -1;
-	
-	public static NativeClass Class { get; } = NativeClass.InheritObject("Function");
-
-	public override VariantClass ObjectClass => Class;
 	
 	public abstract VariantClass LocalClass { get; }
 
@@ -19,12 +16,6 @@ public abstract class Function : VariantObject
 	public FunctionSignature Signature { get; protected init; }
 
 	public string FullName => $"{LocalClass.Name}.{Name}";
-	
-	[PropertyExport("String")]
-	public Variant name => Name;
-	
-	[PropertyExport("Bool")]
-	public Variant is_static => IsStatic;
 	
 	public Variant MemberInvoke(Variant self, params Variant[] args)
 	{

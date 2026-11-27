@@ -26,4 +26,13 @@
       <None Include="..\README.md" Pack="true" PackagePath=""/>
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Update="src\class\VariantClass.SDSL.cs">
+        <DependentUpon>VariantClass.cs</DependentUpon>
+      </Compile>
+      <Compile Update="src\class\function\Function.SDSL.cs">
+        <DependentUpon>Function.cs</DependentUpon>
+      </Compile>
+    </ItemGroup>
+
 </Project>

@@ -83,7 +83,6 @@ public enum TokenType
 	New,
 	Return,
 	Base,
-	Typeof,
 	Operator,
 	
 	Var,
@@ -92,7 +91,6 @@ public enum TokenType
 	If,
 	Else,
 	Switch,
-	Case,
 	Default,
 	
 	While,
@@ -100,4 +98,6 @@ public enum TokenType
 	In,
 	Continue,
 	Break,
+	
+	Typeof,
 }

@@ -1,6 +1,7 @@
 ﻿namespace SDSL;
 
-public sealed class IncompleteClass : VariantClass
+public sealed class IncompleteClass
+	: VariantClass
 {
 	public const string ImplicitName = "<implicit>";
 	

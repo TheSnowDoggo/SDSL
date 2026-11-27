@@ -4,12 +4,9 @@ using SDSL.Native;
 
 namespace SDSL;
 
-public abstract class VariantClass : VariantObject
+public abstract partial class VariantClass
+	: VariantObject
 {
-	public static NativeClass Class { get; } = NativeClass.InheritObject("Type");
-
-	public override VariantClass ObjectClass => Class;
-
 	public string Name { get; protected init;  }
 	
 	public VariantType VariantType { get; protected init; }
@@ -60,22 +57,6 @@ public abstract class VariantClass : VariantObject
 		// The base class set contains the class itself
 		return variantClass == null || InheritanceTree.Contains(variantClass) || 
 		       VariantType == VariantType.Nil && variantClass.VariantType == VariantType.Object;
-	}
-	
-	[PropertyExport("String", Name = "name")]
-	public Variant _name => Name;
-
-	[FunctionExport]
-	public static Variant get_members()
-	{
-		return new PackedStringArray(Class.MemberNames.ToArray());
-	}
-	
-	[FunctionExport("String")]
-	public static Variant get_function(Variant[] args)
-	{
-		return Class.FunctionMap.TryGetValue(args[0].AsString(),
-			out Function function) ? function : Variant.Nil;
 	}
 	
 	public override string ToString()

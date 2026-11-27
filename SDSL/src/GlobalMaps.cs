@@ -8,26 +8,31 @@ internal static class GlobalMaps
 	
 	public static readonly FrozenDictionary<string, TokenType> KeywordMap = new Dictionary<string, TokenType>()
 	{
+		// Types
 		{ "class"    , TokenType.Class     },
 		{ "enum"     , TokenType.Enum      },
 		
+		// Attribute
 		{ "static"   , TokenType.Static    },
 		
+		// Functoin
 		{ "func"     , TokenType.Func      },
 		{ "new"      , TokenType.New       },
 		{ "return"   , TokenType.Return    },
 		{ "base"     , TokenType.Base      },
-		{ "typeof"   , TokenType.Typeof    },
 		{ "operator" , TokenType.Operator  },
 		
+		// Variable / Field definitions
 		{ "var"      , TokenType.Var       },
 		{ "const"    , TokenType.Const     },
 		
+		// Selection
 		{ "if"       , TokenType.If        },
 		{ "else"     , TokenType.Else      },
 		{ "switch"   , TokenType.Switch    },
 		{ "default"  , TokenType.Default   },
 		
+		// Loops
 		{ "while"    , TokenType.While     },
 		{ "for"      , TokenType.For       },
 		{ "in"       , TokenType.In        },
@@ -38,6 +43,9 @@ internal static class GlobalMaps
 		{ "not", TokenType.Not            },
 		{ "and", TokenType.ConditionalAnd },
 		{ "or" , TokenType.ConditionalOr  },
+		
+		// Misc
+		{ "typeof"   , TokenType.Typeof    },
 	}.ToFrozenDictionary();
 	
 	public static readonly FrozenDictionary<string, Variant> LiteralMap = new Dictionary<string, Variant>()
