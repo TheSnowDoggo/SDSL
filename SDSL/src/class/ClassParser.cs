@@ -579,6 +579,10 @@ public class ClassParser
 		var nameList = new List<string>();
 		var valueList = new List<double>();
 
+		RegisterMemberName(Names);
+		RegisterMemberName(Values);
+		RegisterMemberName(EnumSize);
+
 		if (!_stream.TryConsume(TokenType.CloseBrace))
 		{
 			double lastValue = -1;

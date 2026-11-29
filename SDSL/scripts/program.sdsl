@@ -13,7 +13,24 @@ class Program {
     ];
 
     static func main() {
-        printl(typeof(Animals).get_constants());
+        printl(to_enum_map(typeof(Animals)));
+    }
+
+    static func to_enum_map(enum_type: Type) -> Map {
+        var names := enum_type.get_constant_value("Names");
+        var values := enum_type.get_constant_value("Values");
+
+        if not names or not values {
+            return {};
+        }
+
+        var map := {};
+
+        for i in range(names.size) {
+            map[names[i]] = values[i];
+        }
+
+        return map;
     }
 
     static func worker_demo() {
