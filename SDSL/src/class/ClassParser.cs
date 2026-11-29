@@ -563,7 +563,7 @@ public class ClassParser
 
 	private void ParseEnum()
 	{
-		CreateClass();
+		_class = CreateClass();
 
 		ParseEnumMembers();
 	}
