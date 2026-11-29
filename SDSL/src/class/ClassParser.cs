@@ -570,18 +570,18 @@ public class ClassParser
 
 	private void ParseEnumMembers()
 	{
+		const string NamesName = "Names";
+		const string ValuesName = "Values";
+		const string EnumSizeName = "EnumSize";
+		
 		_stream.Consume(TokenType.OpenBrace);
-
-		const string Names = "Names";
-		const string Values = "Values";
-		const string EnumSize = "EnumSize";
 		
 		var nameList = new List<string>();
 		var valueList = new List<double>();
 
-		RegisterMemberName(Names);
-		RegisterMemberName(Values);
-		RegisterMemberName(EnumSize);
+		RegisterMemberName(NamesName);
+		RegisterMemberName(ValuesName);
+		RegisterMemberName(EnumSizeName);
 
 		if (!_stream.TryConsume(TokenType.CloseBrace))
 		{
@@ -592,7 +592,7 @@ public class ClassParser
 				Token nameToken = _stream.Consume(TokenType.Identifier);
 				string name = nameToken.Value.AsString();
 
-				if (name is Names or Values or EnumSize)
+				if (name is NamesName or ValuesName or EnumSizeName)
 				{
 					throw new ParserException(nameToken,
 						$"Enum value name '{name}' is invalid as it is a reserved name.");
@@ -635,12 +635,9 @@ public class ClassParser
 			_stream.Consume(TokenType.CloseBrace);
 		}
 
-		var names = new PackedStringArray(nameList.ToArray());
-		var values = new PackedNumberArray(valueList.ToArray());
-		
-		_class.CreateConstant(Names, names);
-		_class.CreateConstant(Values, values);
-		_class.CreateConstant(EnumSize, nameList.Count);
+		_class.CreateConstant(NamesName, new PackedStringArray([..nameList]));
+		_class.CreateConstant(ValuesName, new PackedNumberArray([..valueList]));
+		_class.CreateConstant(EnumSizeName, nameList.Count);
 	}
 
 	private double GetEnumValue()

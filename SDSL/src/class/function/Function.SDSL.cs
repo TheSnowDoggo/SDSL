@@ -4,7 +4,7 @@ public partial class Function
 {
     public static NativeClass Class { get; } = NativeClass.InheritObject("Function");
 
-    public override VariantClass ObjectClass => Class;
+    public override VariantClass TypeClass => Class;
     
     [PropertyExport("String")]
     public Variant name => _name;

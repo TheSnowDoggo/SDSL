@@ -19,7 +19,7 @@ public class NativeStopwatch
 
     public static NativeClass Class { get; } = NativeClass.InheritObject("Stopwatch");
 
-    public override VariantClass ObjectClass => Class;
+    public override VariantClass TypeClass => Class;
 
     [PropertyExport]
     public Variant elapsed => _sw.Elapsed;

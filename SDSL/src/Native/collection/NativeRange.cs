@@ -15,7 +15,7 @@ public class NativeRange
 
     public static NativeClass Class { get; } = NativeClass.InheritObject("Range");
     
-    public override VariantClass ObjectClass => Class;
+    public override VariantClass TypeClass => Class;
     
     public static NativeRange CreateRange(double start, double end, double step)
     {

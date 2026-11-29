@@ -115,7 +115,7 @@ public readonly struct Variant
 		VariantType.DateTime => DateTimeClass.Class,
 		VariantType.TimeSpan => TimeSpanClass.Class,
 		VariantType.String   => StringClass.Class,
-		VariantType.Object   => AsVariantObject().ObjectClass,
+		VariantType.Object   => AsVariantObject().TypeClass,
 		_ => throw new InvalidOperationException($"Had invalid Variant type {_variantType}."),
 	};
 

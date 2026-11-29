@@ -224,4 +224,18 @@ public static class MathClass
     {
         return Math.Clamp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
     }
+    
+    [FunctionExport("Number", "Number", "Number")]
+    public static Variant lerp(Variant[] args)
+    {
+        return double.Lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
+    }
+    
+    [FunctionExport("Number", "Number", "Number")]
+    public static Variant inverse_lerp(Variant[] args)
+    {
+        return _inverse_lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
+
+        static double _inverse_lerp(double min, double max, double x) => (x - min) / (max - min);
+    }
 }

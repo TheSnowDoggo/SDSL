@@ -25,7 +25,7 @@ public class PackedStringArray
 
 	public static PackedStringArray Empty { get; } = new PackedStringArray([]);
 
-	public override VariantClass ObjectClass => Class;
+	public override VariantClass TypeClass => Class;
 	
 	public int Count => _array.Length;
 	

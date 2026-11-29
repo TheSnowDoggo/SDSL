@@ -23,7 +23,7 @@ public class PackedNumberArray
 
 	public static NativeClass Class { get; } = NativeClass.InheritObject(ClassName);
 
-	public override VariantClass ObjectClass => Class;
+	public override VariantClass TypeClass => Class;
 
 	public int Count => _array.Length;
 	

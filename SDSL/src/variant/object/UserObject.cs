@@ -21,7 +21,7 @@ public class UserObject
 		_objectClass = objectClass;
 	}
 
-	public override VariantClass ObjectClass => _objectClass;
+	public override VariantClass TypeClass => _objectClass;
 
 	/// <summary>
 	/// Gets or sets the user-defined fields stored in the current object.

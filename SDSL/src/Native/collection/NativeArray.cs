@@ -20,7 +20,7 @@ public class NativeArray
 
     public static NativeClass Class { get; } = NativeClass.InheritObject("Array");
 
-    public override VariantClass ObjectClass => Class;
+    public override VariantClass TypeClass => Class;
 
     public int Count => _values.Count;
     

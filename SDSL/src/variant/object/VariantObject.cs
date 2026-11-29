@@ -8,14 +8,14 @@ public abstract class VariantObject
 	/// <summary>
 	/// Gets the associated <see cref="VariantClass"/> of this object.
 	/// </summary>
-	public abstract VariantClass ObjectClass { get; }
+	public abstract VariantClass TypeClass { get; }
 	
 	// User part of a composite class
 	public UserObject UserComponent { get; set; }
 	
 	public override string ToString()
 	{
-		return $"Object<{ObjectClass.Name}>";
+		return $"Object<{TypeClass.Name}>";
 	}
 
 	/// <summary>

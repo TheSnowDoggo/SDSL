@@ -25,7 +25,7 @@ public class NativeRandom
     [PropertyExport]
     public static Variant Shared { get; } = new NativeRandom(Random.Shared);
 
-    public override VariantClass ObjectClass => Class;
+    public override VariantClass TypeClass => Class;
 
     [ConstructorExport("Number", MinArgs = 0)]
     public static Variant _new(Variant[] args) => args.Length switch
