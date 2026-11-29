@@ -4,36 +4,38 @@ namespace SDSL;
 
 public class FunctionArgument
 {
+	private readonly string _name;
+	private readonly string _prototypeClass;
+
+	private VariantClass _valueClass;
+	
 	public FunctionArgument(
 		string name,
 		string prototypeClass)
 	{
-		Name = name;
-		PrototypeClass = prototypeClass;
+		_name = name;
+		_prototypeClass = prototypeClass;
 	}
-	
-	public string Name { get; }
-	
-	public string PrototypeClass { get; set; }
-	public VariantClass VariantClass { get; set; }
 
-	public Variant DefaultValue { get; set; }
-	
+	public string Name => _name;
+	public string PrototypeClass => _prototypeClass;
+
+	public VariantClass ValueClass => _valueClass;
+
 	public override string ToString()
 	{
 		var sb = new StringBuilder();
 
-		sb.Append(Name);
+		sb.Append(_name);
 		sb.Append(": ");
 
-		sb.Append(VariantClass == null ? $"proto<{PrototypeClass}>" : VariantClass);
-
-		if (DefaultValue.VariantType != VariantType.Nil)
-		{
-			sb.Append(" = ");
-			sb.Append(DefaultValue);
-		}
+		sb.Append(_valueClass == null ? $"proto<{_prototypeClass}>" : _valueClass);
 		
 		return sb.ToString();
+	}
+
+	public void SetValueClass(VariantClass valueClass)
+	{
+		_valueClass = valueClass;
 	}
 }

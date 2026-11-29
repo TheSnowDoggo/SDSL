@@ -7,10 +7,25 @@ namespace SDSL;
 /// <summary>
 /// Represents a script value and its associated datatype.
 /// </summary>
-public readonly struct Variant : IEquatable<Variant>
+public readonly struct Variant
+	: IEquatable<Variant>
 {
+	private static unsafe class UnsafeConversions
+	{
+		public static double PackDateTime(DateTime value) => *(double*)&value;
+		public static double PackTimeSpan(TimeSpan value) => *(double*)&value;
+	
+		public static DateTime UnpackDateTime(double value) => *(DateTime*)&value;
+		public static TimeSpan UnpackTimeSpan(double value) => *(TimeSpan*)&value;
+	}
+	
+	// Stores numeric types: Bool, Number, DateTime and TimeSpan.
 	private readonly double _double;
+	
+	// Stores reference types: String, Object.
 	private readonly object _object;
+	
+	// The type catagory.
 	private readonly VariantType _variantType;
 
 	/// <summary>
@@ -39,7 +54,7 @@ public readonly struct Variant : IEquatable<Variant>
 	/// <param name="value">The <see cref="DateTime"/> value to store.</param>
 	public Variant(DateTime value)
 	{
-		_double = PackDateTime(value);
+		_double = UnsafeConversions.PackDateTime(value);
 		_variantType = VariantType.DateTime;
 	}
 	
@@ -49,7 +64,7 @@ public readonly struct Variant : IEquatable<Variant>
 	/// <param name="value">The <see cref="TimeSpan"/> value to store.</param>
 	public Variant(TimeSpan value)
 	{
-		_double = PackTimeSpan(value);
+		_double = UnsafeConversions.PackTimeSpan(value);
 		_variantType = VariantType.TimeSpan;
 	}
 	
@@ -214,7 +229,7 @@ public readonly struct Variant : IEquatable<Variant>
 	/// <returns>The associated <see cref="DateTime"/> value.</returns>
 	public DateTime AsDateTime()
 	{
-		return UnpackDateTime(_double);
+		return UnsafeConversions.UnpackDateTime(_double);
 	}
 	
 	/// <summary>
@@ -226,7 +241,7 @@ public readonly struct Variant : IEquatable<Variant>
 	/// <returns>The associated <see cref="TimeSpan"/> value.</returns>
 	public TimeSpan AsTimeSpan()
 	{
-		return UnpackTimeSpan(_double);
+		return UnsafeConversions.UnpackTimeSpan(_double);
 	}
 
 	/// <summary>
@@ -419,28 +434,10 @@ public readonly struct Variant : IEquatable<Variant>
 		where TObject : VariantObject
 	{
 		if (_object is TObject variantObject)
+		{
 			return variantObject;
+		}
 
 		return (TObject)((UserObject)_object).NativeComponent;
-	}
-	
-	private static unsafe double PackDateTime(DateTime value)
-	{
-		return *(double*)&value;
-	}
-	
-	private static unsafe double PackTimeSpan(TimeSpan value)
-	{
-		return *(double*)&value;
-	}
-	
-	private static unsafe DateTime UnpackDateTime(double value)
-	{
-		return *(DateTime*)&value;
-	}
-	
-	private static unsafe TimeSpan UnpackTimeSpan(double value)
-	{
-		return *(TimeSpan*)&value;
 	}
 }

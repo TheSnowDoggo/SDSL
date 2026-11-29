@@ -2,6 +2,7 @@
 
 namespace SDSL;
 
+// Contains global maps and sets for language parsing
 internal static class GlobalMaps
 {
 	public const int MaxPrecedence = 13;

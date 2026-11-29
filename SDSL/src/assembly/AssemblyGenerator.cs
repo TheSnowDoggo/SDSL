@@ -89,7 +89,7 @@ public class AssemblyGenerator
 			{
 				var instanceProperty = (UserInstanceProperty)property;
 
-				instanceProperty.Expression = expression;
+				instanceProperty.DefaultExpression = expression;
 			}
 		}
 	}
@@ -116,7 +116,7 @@ public class AssemblyGenerator
 
 			if (property.ValueClass == IncompleteClass.Implicit)
 			{
-				property.ValueClass = defaultValue.Class;
+				property.SetValueClass(defaultValue.Class);
 			}
 
 			property.Value = defaultValue;

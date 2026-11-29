@@ -2,32 +2,43 @@ using System.Text;
 
 namespace SDSL;
 
-public class Token : ISourceLocated
+public class Token
+    : ISourceLocated
 {
+    private readonly SourceLocation _location;
+    private readonly Variant _value;
+    
+    private TokenType _tokenType;
+    
     public Token(
         SourceLocation location,
-        TokenType tokenType,
-        Variant value)
+        Variant value,
+        TokenType tokenType)
     {
-        Location = location;
-        TokenType = tokenType;
-        Value = value;
+        _location = location;
+        _value = value;
+        _tokenType = tokenType;
     }
-    
-    public SourceLocation Location { get; }
-    public TokenType TokenType { get; set; }
-    public Variant Value { get; }
+
+    public SourceLocation Location => _location;
+    public Variant Value => _value;
+
+    public TokenType TokenType
+    {
+        get => _tokenType;
+        set => _tokenType = value;
+    }
 
     public override string ToString()
     {
         var sb = new StringBuilder();
 
-        sb.Append(TokenType);
+        sb.Append(_tokenType);
         
-        if (Value.VariantType != VariantType.Nil)
+        if (_value.VariantType != VariantType.Nil)
         {
             sb.Append('(');
-            sb.Append(Value.ToStringVolatile());
+            sb.Append(_value.ToStringVolatile());
             sb.Append(')');
         }
         

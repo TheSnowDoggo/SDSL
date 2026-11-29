@@ -122,7 +122,7 @@ public class AssemblyLinker
 					$"Class {rootClass} : Cannot inherit from primative type {compositeClass.VariantType}.");
 			}
 			
-			userRootClass.UserConstructor.CompositeClass = compositeClass;
+			userRootClass.UserConstructor.NativeBase = compositeClass;
 		}
 			
 		if (userClassStack.Count != 0)
@@ -213,7 +213,7 @@ public class AssemblyLinker
 			case 0:
 				break;
 			case 1:
-				VariantClass argumentClass = arguments[0].VariantClass;
+				VariantClass argumentClass = arguments[0].ValueClass;
 				
 				if (!PackedStringArray.Class.IsAssignableTo(argumentClass))
 				{
@@ -240,7 +240,7 @@ public class AssemblyLinker
 
 			VariantClass argumentClass;
 
-			if (className is null or "Any")
+			if (className is null or VariantClass.Any)
 			{
 				argumentClass = null;
 			}
@@ -250,8 +250,7 @@ public class AssemblyLinker
 					$"Function {function.FullName} : Argument {i + 1} had unknown native type '{className}'.");
 			}
 
-			argument.VariantClass = argumentClass;
-			argument.PrototypeClass = null;
+			argument.SetValueClass(argumentClass);
 		}
 	}
 
@@ -263,7 +262,7 @@ public class AssemblyLinker
 			
 		VariantClass returnType;
 
-		if (pReturnType is null or "Any")
+		if (pReturnType is null or VariantClass.Any)
 		{
 			returnType = null;
 		}
@@ -293,8 +292,8 @@ public class AssemblyLinker
 
 			switch (pValueClass)
 			{
-			case "Any":
 			case null:
+			case VariantClass.Any:
 				valueClass = null;
 				break;
 			case IncompleteClass.ImplicitName:
@@ -309,10 +308,7 @@ public class AssemblyLinker
 				break;
 			}
 
-			property.ValueClass = valueClass;
-
-			// No longer needed
-			property.PrototypeValueClass = null;
+			property.SetValueClass(valueClass);
 		}
 	}
 
@@ -322,7 +318,7 @@ public class AssemblyLinker
 		
 		VariantClass baseClass;
 
-		if (pBaseClass is null or "Any")
+		if (pBaseClass is null or VariantClass.Any)
 		{
 			baseClass = ObjectClass.Class;
 		}

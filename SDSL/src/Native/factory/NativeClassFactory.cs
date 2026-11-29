@@ -21,8 +21,8 @@ public static class NativeClassFactory
 
 	public abstract class PropertyBinder
 	{
-		public abstract NativePropertyGetter BindGetter(MethodInfo getMethodInfo);
-		public abstract NativePropertySetter BindSetter(MethodInfo setMethodInfo);
+		public abstract NativeProperty.Getter BindGetter(MethodInfo getMethodInfo);
+		public abstract NativeProperty.Setter BindSetter(MethodInfo setMethodInfo);
 	}
 
 	private sealed class ObjectPropertyBinder<TObject> : PropertyBinder
@@ -32,13 +32,13 @@ public static class NativeClassFactory
 		
 		public static ObjectPropertyBinder<TObject> Instance { get; } = new ObjectPropertyBinder<TObject>();
 		
-		public override NativePropertyGetter BindGetter(MethodInfo getMethodInfo)
+		public override NativeProperty.Getter BindGetter(MethodInfo getMethodInfo)
 		{
 			var func = getMethodInfo.CreateDelegate<Func<TObject, Variant>>();
 			return self => func(self.NativeCast<TObject>());
 		}
 
-		public override NativePropertySetter BindSetter(MethodInfo setMethodInfo)
+		public override NativeProperty.Setter BindSetter(MethodInfo setMethodInfo)
 		{
 			var action = setMethodInfo.CreateDelegate<Action<TObject, Variant>>();
 			return (self, value) => action(self.NativeCast<TObject>(), value);
@@ -216,17 +216,20 @@ public static class NativeClassFactory
 	}
 
 	private static void AddClass(
-		VariantAssembly variantAssembly,
+		VariantAssembly assembly,
 		Type type,
 		NativeClass nativeClass)
 	{
-		if (!variantAssembly.Classes.TryAdd(nativeClass.Name, nativeClass))
+		if (!assembly.Classes.TryAdd(nativeClass.Name, nativeClass))
 		{
 			throw new NativeFactoryException(
 				$"Native Class {type} : Class with name {nativeClass.Name} has already been defined.");
 		}
 
-		variantAssembly.NativeClasses.Add(nativeClass);
+		assembly.NativeClasses.Add(nativeClass);
+
+		// Set the class assembly
+		nativeClass.SetAssembly(assembly);
 	}
 	
 	public static bool HasFunctionFlags(this FunctionFlags self, FunctionFlags flags)
@@ -588,7 +591,7 @@ public static class NativeClassFactory
 				$"Native Function Property {methodInfo.Name} : First parameter 'self' must be of type {typeof(Variant)}, got {parameters[0].ParameterType}.");
 		}
 
-		var getter = methodInfo.CreateDelegate<NativePropertyGetter>();
+		var getter = methodInfo.CreateDelegate<NativeProperty.Getter>();
 
 		var property = new NativeProperty(
 			name,
@@ -634,9 +637,9 @@ public static class NativeClassFactory
 					$"Native Property {propertyInfo.Name} : Exported property must be of type {typeof(Variant)}, got {propertyInfo.PropertyType}.");
 			}
 
-			NativePropertyGetter getter = BindGetter(propertyInfo, instancePropertyBinder, out bool isStatic);
+			NativeProperty.Getter getter = BindGetter(propertyInfo, instancePropertyBinder, out bool isStatic);
 			
-			NativePropertySetter setter = BindSetter(propertyInfo, instancePropertyBinder);
+			NativeProperty.Setter setter = BindSetter(propertyInfo, instancePropertyBinder);
 
 			NativeProperty property = new NativeProperty(
 				name,
@@ -651,7 +654,7 @@ public static class NativeClassFactory
 		}
 	}
 
-	private static NativePropertyGetter BindGetter(
+	private static NativeProperty.Getter BindGetter(
 		PropertyInfo propertyInfo,
 		[AllowNull] PropertyBinder instancePropertyBinder,
 		out bool isStatic)
@@ -681,7 +684,7 @@ public static class NativeClassFactory
 		return instancePropertyBinder.BindGetter(getMethodInfo);
 	}
 
-	private static NativePropertySetter BindSetter(
+	private static NativeProperty.Setter BindSetter(
 		PropertyInfo propertyInfo,
 		[AllowNull] PropertyBinder instancePropertyBinder)
 	{

@@ -5,30 +5,25 @@ namespace SDSL;
 public class UserConstructor : Function
 {
 	private readonly UserClass _userClass;
+	private readonly UserFunction _userFunction;
 	
 	public UserConstructor(
 		UserClass userClass,
 		UserFunction userFunction)
+	: base("new", userClass, true, userFunction?.Signature ?? FunctionSignature.Empty)
 	{
-		Name = "new";
-		IsStatic = true;
-		Signature = userFunction?.Signature ?? FunctionSignature.Empty;
-		
 		_userClass = userClass;
-
-		UserFunction = userFunction;
+		_userFunction = userFunction;
 	}
 
-	public override VariantClass LocalClass => _userClass;
-	
-	public UserFunction UserFunction { get; }
+	public UserFunction UserFunction => _userFunction;
 	
 	public ArraySegment<Token> BaseCallTokens { get; set; }
 	public Expression[] BaseCallArgumentList { get; set; } = [];
 	
-	public NativeClass CompositeClass { get; set; }
+	public NativeClass NativeBase { get; set; }
 	
-	protected override Variant Invoke(Variant self, Variant[] args)
+	protected override Variant _Invoke(Variant self, Variant[] args)
 	{
 		var instance = new UserObject(_userClass);
 		
@@ -41,7 +36,7 @@ public class UserConstructor : Function
 
 	private VariantObject CreateCompositeBase(Variant[] args)
 	{
-		if (CompositeClass == null)
+		if (NativeBase == null)
 		{
 			return null;
 		}
@@ -50,18 +45,18 @@ public class UserConstructor : Function
 		
 		try
 		{
-			value = CompositeClass.Constructor.StaticInvoke(args);
+			value = NativeBase.Constructor.StaticInvoke(args);
 		}
 		catch (Exception ex)
 		{
 			throw new RuntimeException(
-				$"Failed to instantiate composite class {CompositeClass}.\n  --> {ex.Message}", ex);
+				$"Failed to instantiate composite class {NativeBase}.\n  --> {ex.Message}", ex);
 		}
 
-		if (!value.IsAssignableTo(CompositeClass))
+		if (!value.IsAssignableTo(NativeBase))
 		{
-			throw new RuntimeException(UserFunction,
-				$"Expected composite class object to be of type {CompositeClass}, got {value.Class}.");
+			throw new RuntimeException(_userFunction,
+				$"Expected composite class object to be of type {NativeBase}, got {value.Class}.");
 		}
 
 		return value.AsVariantObject();
@@ -75,7 +70,6 @@ public class UserConstructor : Function
 
 		if (length == 0)
 		{
-			userObject.Fields = [];
 			return;
 		}
 		
@@ -87,12 +81,12 @@ public class UserConstructor : Function
 
 			try
 			{
-				fields[i] = property.Expression?.Evaluate(null)
+				fields[i] = property.DefaultExpression?.Evaluate(null)
 				    ?? VariantClass.GetDefaultValue(property.ValueClass);
 			}
 			catch (Exception ex)
 			{
-				throw new RuntimeException(UserFunction, 
+				throw new RuntimeException(_userFunction, 
 					$"Failed to initialize field {property.FullName}.\n  --> {ex.Message}", ex);
 			}
 		}
@@ -103,7 +97,7 @@ public class UserConstructor : Function
 	private void Construct(Variant self, Variant[] args)
 	{
 		// No user defined constructor
-		if (UserFunction == null)
+		if (_userFunction == null)
 		{
 			VariantClass baseClass = _userClass.BaseClass;
 			
@@ -115,8 +109,7 @@ public class UserConstructor : Function
 
 			if (baseClass.Constructor != null)
 			{
-				throw new RuntimeException(
-					"Cannot invoke implicit constructor as base class has defined a constructor.");
+				throw new RuntimeException("Cannot invoke implicit constructor as base class has defined a constructor.");
 			}
 			
 			if (baseClass is UserClass userBaseClass)
@@ -127,13 +120,13 @@ public class UserConstructor : Function
 			return;
 		}
 
-		UserFunction.ValidateArguments(args);
+		_userFunction.ValidateArguments(args);
 		
-		Variable[] variables = UserFunction.InitializeVariables(self, args);
+		Variable[] variables = _userFunction.InitializeVariables(self, args);
 
 		Variant[] nextArgs = EvaluateArgs(variables);
 
-		if (CompositeClass != null)
+		if (NativeBase != null)
 		{
 			VariantObject nativeComponent = CreateCompositeBase(nextArgs);
 			UserObject userComponent = self.AsVariantObject<UserObject>();
@@ -146,7 +139,7 @@ public class UserConstructor : Function
 			nextBaseClass.UserConstructor.Construct(self, nextArgs);
 		}
 
-		UserFunction.UnsafeInvoke(variables);
+		_userFunction.UnsafeInvoke(variables);
 	}
 
 	private Variant[] EvaluateArgs(Variable[] variables)

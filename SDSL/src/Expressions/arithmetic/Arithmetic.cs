@@ -231,7 +231,7 @@ public static class Arithmetic
     private static Variant EvaluateOverload(Variant a, Variant b, string name)
     {
         if (!a.Class.FunctionMap.TryGetValue(name, out Function function)
-            || !b.IsAssignableTo(function.Signature.Arguments[0].VariantClass))
+            || !b.IsAssignableTo(function.Signature.Arguments[0].ValueClass))
         {
             throw new RuntimeException($"No {name} overload found between {a.Class} and {b.Class}.");
         }

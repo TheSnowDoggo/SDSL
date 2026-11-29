@@ -11,6 +11,14 @@ public partial class VariantClass
     [PropertyExport("String", Name = "name")]
     public Variant _name => Name;
 
+    [FunctionInfo("name")]
+    [FunctionExport("String")]
+    public static Variant get_type(Variant[] args)
+    {
+        return Class.Assembly.Classes.TryGetValue(args[0].AsString(),
+            out VariantClass variantClass) ? variantClass : Variant.Nil;
+    }
+    
     [FunctionExport]
     public Variant get_members()
     {
@@ -35,6 +43,7 @@ public partial class VariantClass
         return new PackedStringArray(FunctionMap.Keys.ToArray());
     }
     
+    [FunctionInfo("name")]
     [FunctionExport("String")]
     public Variant get_constant_value(Variant[] args)
     {
@@ -42,6 +51,7 @@ public partial class VariantClass
             out Constant constant) ? constant.Value : Variant.Nil;
     }
 	
+    [FunctionInfo("name")]
     [FunctionExport("String")]
     public Variant get_function(Variant[] args)
     {

@@ -3,7 +3,8 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class WhileStatement : BlockStatement
+public class WhileStatement
+    : BlockStatement
 {
     private readonly Expression _condition;
     

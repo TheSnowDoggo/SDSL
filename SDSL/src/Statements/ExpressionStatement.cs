@@ -2,15 +2,16 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class ExpressionStatement : Statement
+public class ExpressionStatement
+    : Statement
 {
     private readonly Expression _expression;
     
     public ExpressionStatement(
         SourceLocation location,
         Expression expression)
+    : base(location)
     {
-        Location = location;
         _expression = expression;
     }
     

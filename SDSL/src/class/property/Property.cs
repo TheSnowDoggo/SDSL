@@ -4,102 +4,128 @@ namespace SDSL;
 
 public abstract class Property
 {
-	public string Name { get; protected init; }
+	private readonly string _name;
+	private readonly VariantClass _parentClass;
+	private readonly bool _isStatic;
+	private readonly string _prototypeValueClass;
 	
-	public VariantClass LocalClass { get; protected init; }
-	
-	public string PrototypeValueClass { get; set; }
-	
-	// Setter is public to allow native classes to resolve the class later
-	public VariantClass ValueClass { get; set; }
-	
-	public abstract bool IsStatic { get; }
+	private VariantClass _valueClass;
 
-	public string FullName => $"{LocalClass.Name}.{Name}";
+	protected Property(
+		string name,
+		VariantClass parentClass,
+		bool isStatic,
+		string prototypeValueClass)
+	{
+		_name = name;
+		_parentClass = parentClass;
+		_isStatic = isStatic;
+		_prototypeValueClass = prototypeValueClass;
+	}
 
+	public string Name => _name;
+	
+	public VariantClass ParentClass => _parentClass;
+	
+	public bool IsStatic => _isStatic;
+	
+	// The value class that the property stores
+	public VariantClass ValueClass => _valueClass;
+	
+	// The name of the value class to be resolved later
+	public string PrototypeValueClass => _prototypeValueClass;
+	
+	public string FullName => $"{_parentClass.Name}.{Name}";
+	
 	public Variant MemberGet(Variant self)
 	{
-		if (IsStatic)
+		if (_isStatic)
 		{
 			throw new RuntimeException($"Cannot get static property {FullName} in a non-static context.");
 		}
 		
-		if (!self.IsAssignableTo(LocalClass))
+		if (!self.IsAssignableTo(_parentClass))
 		{
-			throw new RuntimeException($"Member property {FullName} expected self parameter to be assignable to {LocalClass}, got {self.Class}.");
+			throw new RuntimeException($"Member property {FullName} expected self parameter to be assignable to {_parentClass}, got {self.Class}.");
 		}
 
-		return Get(self);
+		return _Get(self);
 	}
 	
 	public Variant StaticGet()
 	{
-		if (!IsStatic)
+		if (!_isStatic)
 		{
 			throw new InvalidOperationException($"Cannot get member property {FullName} in a static context.");
 		}
 		
-		return Get(Variant.Nil);
+		return _Get(Variant.Nil);
 	}
-	
-	protected abstract Variant Get(Variant self);
 
 	public void MemberSet(Variant self, Variant value)
 	{
-		if (IsStatic)
+		if (_isStatic)
 		{
 			throw new RuntimeException($"Cannot get static property {FullName} in a non-static context.");
 		}
 		
-		if (!self.IsAssignableTo(LocalClass))
+		if (!self.IsAssignableTo(_parentClass))
 		{
-			throw new RuntimeException($"Member property {FullName} expected self parameter to be assignable to {LocalClass}, got {self.Class}.");
+			throw new RuntimeException($"Member property {FullName} expected self parameter to be assignable to {_parentClass}, got {self.Class}.");
 		}
 		
-		if (!value.IsAssignableTo(ValueClass))
+		if (!value.IsAssignableTo(_valueClass))
 		{
-			throw new RuntimeException($"Member property {FullName} expected value to be assignable to {ValueClass}, got {value.Class}.");
+			throw new RuntimeException($"Member property {FullName} expected value to be assignable to {_valueClass}, got {value.Class}.");
 		}
 
-		Set(self, value);
+		_Set(self, value);
 	}
 
 	public void StaticSet(Variant value)
 	{
-		if (!IsStatic)
+		if (!_isStatic)
 		{
 			throw new RuntimeException($"Cannot get member property {FullName} in a static context.");
 		}
 		
-		if (!value.IsAssignableTo(ValueClass))
+		if (!value.IsAssignableTo(_valueClass))
 		{
-			throw new RuntimeException($"Static property {FullName} expected value to be assignable to {ValueClass}, got {value.Class}.");
+			throw new RuntimeException($"Static property {FullName} expected value to be assignable to {_valueClass}, got {value.Class}.");
 		}
 		
-		Set(Variant.Nil, value);
+		_Set(Variant.Nil, value);
 	}
-	
-	protected abstract void Set(Variant self, Variant value);
 
 	public override string ToString()
 	{
 		var sb = new StringBuilder();
 
-		if (IsStatic)
+		if (_isStatic)
 		{
 			sb.Append("static ");
 		}
 
 		sb.Append("var ");
 
-		sb.Append(LocalClass);
+		sb.Append(_parentClass);
 		sb.Append('.');
-		sb.Append(Name);
+		sb.Append(_name);
 
 		sb.Append(": ");
 
-		sb.Append(ValueClass == null ? "Any" : ValueClass);
+		sb.Append(_valueClass != null ? _valueClass.Name : VariantClass.Any);
 		
 		return sb.ToString();
 	}
+
+	// Not defined as a setter as the value class should only be changed during generation
+	public void SetValueClass(VariantClass valueClass)
+	{
+		_valueClass = valueClass;
+	}
+	
+	protected abstract Variant _Get(Variant self);
+	
+	protected abstract void _Set(Variant self, Variant value);
 }

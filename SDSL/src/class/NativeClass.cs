@@ -1,9 +1,10 @@
-﻿using SDSL.Native;
+﻿namespace SDSL;
 
-namespace SDSL;
-
-public class NativeClass : VariantClass
+public class NativeClass
+	: VariantClass
 {
+	private VariantAssembly _assembly;
+	
 	public NativeClass(
 		string name,
 		VariantType variantType,
@@ -13,6 +14,19 @@ public class NativeClass : VariantClass
 		VariantType = variantType;
 		BaseClass = baseClass;
 	}
+
+	public override VariantAssembly Assembly => _assembly;
+	public override Function Constructor => NativeConstructor;
+
+	public override IReadOnlyList<Function> LocalFunctions => LocalNativeFunctions;
+	public override IReadOnlyList<Property> LocalProperties => LocalNativeProperties;
+	public override IReadOnlyList<Constant> LocalConstants => LocalNativeConstants;
+	
+	public NativeFunction NativeConstructor { get; set; }
+	
+	public List<NativeProperty> LocalNativeProperties { get; set; } = [];
+	public List<NativeFunction> LocalNativeFunctions { get; set; } = [];
+	public List<Constant> LocalNativeConstants { get; set; } = [];
 	
 	public static NativeClass CreatePrimitive(string name, VariantType variantType)
 	{
@@ -28,18 +42,11 @@ public class NativeClass : VariantClass
 	{
 		return new NativeClass(name, VariantType.Object, baseClass);
 	}
-	
-	public override Function Constructor => NativeConstructor;
-	public NativeFunction NativeConstructor { get; set; }
 
-	public override IReadOnlyList<Function> LocalFunctions => LocalNativeFunctions;
-	public List<NativeFunction> LocalNativeFunctions { get; set; } = [];
-
-	public override IReadOnlyList<Property> LocalProperties => LocalNativeProperties;
-	public List<NativeProperty> LocalNativeProperties { get; set; } = [];
-
-	public override IReadOnlyList<Constant> LocalConstants => LocalNativeConstants;
-	public List<Constant> LocalNativeConstants { get; set; } = [];
+	public void SetAssembly(VariantAssembly assembly)
+	{
+		_assembly = assembly;
+	}
 	
 	public void CreateConstant(string name, Variant value)
 	{

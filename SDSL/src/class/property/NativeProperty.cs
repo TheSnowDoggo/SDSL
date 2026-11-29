@@ -2,39 +2,34 @@
 
 namespace SDSL;
 
-public delegate Variant NativePropertyGetter(Variant self);
-
-public delegate void NativePropertySetter(Variant self, Variant value);
-
-public class NativeProperty : Property
+public class NativeProperty
+	: Property
 {
-	private readonly NativePropertyGetter _getter;
-	private readonly NativePropertySetter _setter;
+	public delegate Variant Getter(Variant self);
+	public delegate void Setter(Variant self, Variant value);
+	
+	private readonly Getter _getter;
+	private readonly Setter _setter;
 
 	public NativeProperty(
 		string name,
-		VariantClass localClass,
+		VariantClass parentClass,
 		string prototypeValueClass,
 		bool isStatic,
-		NativePropertyGetter getter,
-		[AllowNull] NativePropertySetter setter)
+		Getter getter,
+		[AllowNull] Setter setter)
+	: base(name, parentClass, isStatic, prototypeValueClass)
 	{
-		Name = name;
-		LocalClass = localClass;
-		PrototypeValueClass = prototypeValueClass;
-		IsStatic = isStatic;
 		_getter = getter;
 		_setter = setter;
 	}
 	
-	public override bool IsStatic { get; }
-	
-	protected override Variant Get(Variant self)
+	protected override Variant _Get(Variant self)
 	{
 		return _getter(self);
 	}
 
-	protected override void Set(Variant self, Variant value)
+	protected override void _Set(Variant self, Variant value)
 	{
 		if (_setter == null)
 		{

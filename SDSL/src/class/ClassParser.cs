@@ -16,7 +16,7 @@ public class ClassParser
 	private readonly VariantAssembly _assembly;
 	
 	private TokenStream _stream;
-	private UserClass _userClass;
+	private UserClass _class;
 	
 	public ClassParser(VariantAssembly assembly)
 	{
@@ -70,48 +70,42 @@ public class ClassParser
 		}
 
 		_stream = null;
-		_userClass = null;
+		_class = null;
 	}
 
 	private void ParseClass()
 	{
-		CreateClass();
-
-		ParseBaseClass();
+		_class = CreateClass();
 
 		ParseClassMembers();
 
-		_userClass.UserConstructor ??= new UserConstructor(_userClass, null);
+		_class.UserConstructor ??= new UserConstructor(_class, null);
 	}
 	
-	private void CreateClass()
+	private UserClass CreateClass()
 	{
 		Token nameToken = _stream.Consume(TokenType.Identifier);
 		string className = nameToken.Value.AsString();
-		
-		_userClass = new UserClass(className);
 
-		if (!_assembly.Classes.TryAdd(className, _userClass))
+		var newClass = new UserClass(className, _assembly);
+
+		if (!_assembly.Classes.TryAdd(className, newClass))
 		{
 			throw new ParserException(nameToken,
 				$"Class with name {className} has already been defined.");
 		}
 
-		_assembly.UserClasses.Add(_userClass);
-	}
-
-	private void ParseBaseClass()
-	{
-		if (!_stream.TryConsume(TokenType.Colon))
+		_assembly.UserClasses.Add(newClass);
+		
+		// Parse base class
+		if (_stream.TryConsume(TokenType.Colon))
 		{
-			return;
+			newClass.PrototypeBaseClass = _stream.ConsumeIdentifer();
 		}
 
-		string identifier = _stream.ConsumeIdentifer();
-
-		_userClass.PrototypeBaseClass = identifier;
+		return newClass;
 	}
-
+	
 	private void ParseClassMembers()
 	{
 		_stream.Consume(TokenType.OpenBrace);
@@ -148,7 +142,7 @@ public class ClassParser
 			case TokenType.Operator:
 				if (isStatic)
 				{
-					throw new ParserException(head, $"Class {_userClass} : Operator overload cannot be static.");
+					throw new ParserException(head, $"Class {_class} : Operator overload cannot be static.");
 				}
 				
 				ParseFunction(false, true);
@@ -159,7 +153,7 @@ public class ClassParser
 				if (isStatic)
 				{
 					throw new ParserException(_stream,
-						$"Class {_userClass} : Static qualifier is disallowed for constant definition.");
+						$"Class {_class} : Static qualifier is disallowed for constant definition.");
 				}
 				
 				ParseConstant();
@@ -170,7 +164,7 @@ public class ClassParser
 				if (isStatic)
 				{
 					throw new ParserException(_stream,
-						$"Class {_userClass} : Static qualifier is disallowed for constructor definition.");
+						$"Class {_class} : Static qualifier is disallowed for constructor definition.");
 				}
 				
 				ParseConstructor();
@@ -178,7 +172,7 @@ public class ClassParser
 				break;
 			default:
 				throw new ParserException(head,
-					$"Class {_userClass} : Got unexpected token {head} in class definition.");
+					$"Class {_class} : Got unexpected token {head} in class definition.");
 			}
 		}
 
@@ -187,10 +181,10 @@ public class ClassParser
 
 	private void RegisterMemberName(string name)
 	{
-		if (!_userClass.MemberNames.Add(name))
+		if (!_class.MemberNames.Add(name))
 		{
 			throw new ParserException(_stream,
-				$"Class {_userClass} : A duplicate member with name '{name}' has already been defined.");
+				$"Class {_class} : A duplicate member with name '{name}' has already been defined.");
 		}
 	}
 	
@@ -213,18 +207,11 @@ public class ClassParser
 
 		ConsumeTerminator();
 
-		UserProperty property;
+		UserProperty property = isStatic
+			? new UserStaticProperty(name, _class, pValueClass, head.Location, tokens)
+			: new UserInstanceProperty(name, _class, pValueClass, head.Location, tokens);
 		
-		if (isStatic)
-		{
-			property = new UserStaticProperty(name, _userClass, pValueClass, head.Location, tokens);
-		}
-		else
-		{
-			property = new UserInstanceProperty(name, _userClass, pValueClass, head.Location, tokens);
-		}
-		
-		_userClass.LocalUserProperties.Add(property);
+		_class.LocalUserProperties.Add(property);
 	}
 	
 	private void ParseFunction(bool isStatic, bool isOperator)
@@ -250,7 +237,7 @@ public class ClassParser
 
 		UserFunction function = new UserFunction(
 			name,
-			_userClass,
+			_class,
 			isStatic,
 			signature,
 			defaultValues,
@@ -258,7 +245,7 @@ public class ClassParser
 			tokens
 		);
 		
-		_userClass.LocalUserFunctions.Add(function);
+		_class.LocalUserFunctions.Add(function);
 	}
 
 	private void ParseConstant()
@@ -272,7 +259,7 @@ public class ClassParser
 
 		_stream.Consume(TokenType.Assign);
 
-		Expression expression = new ExpressionParser(_assembly, _userClass, null, 
+		Expression expression = new ExpressionParser(_assembly, _class, null, 
 			ExpressionParsingMode.Statement, _stream).Parse();
 		
 		ConsumeTerminator();
@@ -280,7 +267,7 @@ public class ClassParser
 		if (!expression.IsConstantExpression())
 		{
 			throw new ParserException(head,
-				$"Class {_userClass} : Constant {name} had non-constant expression {expression}.");
+				$"Class {_class} : Constant {name} had non-constant expression {expression}.");
 		}
 
 		Variant value;
@@ -292,20 +279,20 @@ public class ClassParser
 		catch (Exception ex)
 		{
 			throw new RuntimeException(head, 
-				$"Class {_userClass} : Failed to initialize constant {name}.\n  --> {ex.Message}", ex);
+				$"Class {_class} : Failed to initialize constant {name}.\n  --> {ex.Message}", ex);
 		}
 
-		Constant constant = new Constant(name, _userClass, value);
+		Constant constant = new Constant(name, _class, value);
 		
-		_userClass.LocalUserConstants.Add(constant);
+		_class.LocalUserConstants.Add(constant);
 	}
 	
 	private void ParseConstructor()
 	{
-		if (_userClass.Constructor != null)
+		if (_class.Constructor != null)
 		{
 			throw new ParserException(_stream,
-				$"Class {_userClass} : A constructor has already been defined.");
+				$"Class {_class} : A constructor has already been defined.");
 		}
 
 		Token head = _stream.Read();
@@ -318,7 +305,7 @@ public class ClassParser
 
 		UserFunction function = new UserFunction(
 			"new",
-			_userClass,
+			_class,
 			false,
 			signature,
 			defaultValues,
@@ -326,7 +313,7 @@ public class ClassParser
 			bodyTokens
 		);
 
-		_userClass.UserConstructor = new UserConstructor(_userClass, function)
+		_class.UserConstructor = new UserConstructor(_class, function)
 		{
 			BaseCallTokens = baseCallTokens,
 		};
@@ -363,7 +350,7 @@ public class ClassParser
 				if (!argumentNames.Add(name))
 				{
 					throw new ParserException(nameToken,
-						$"Class {_userClass} : Function argument '{name}' has already been defined.");
+						$"Class {_class} : Function argument '{name}' has already been defined.");
 				}
 			
 				string pValueClass = _stream.TryConsume(TokenType.Colon) ? _stream.ConsumeIdentifer() : null;
@@ -375,7 +362,7 @@ public class ClassParser
 				else if (defaultValueList.Count != 0)
 				{
 					throw new ParserException(nameToken,
-						$"Class {_userClass} : Default arguments must all come at the end of a function.");
+						$"Class {_class} : Default arguments must all come at the end of a function.");
 				}
 			
 				var argument = new FunctionArgument(name, pValueClass);
@@ -416,7 +403,7 @@ public class ClassParser
 		Token head = _stream.Peek();
 		
 		Expression expression =
-			new ExpressionParser(_assembly, _userClass, null, ExpressionParsingMode.Argument, _stream).Parse();
+			new ExpressionParser(_assembly, _class, null, ExpressionParsingMode.Argument, _stream).Parse();
 
 		if (!expression.IsConstantExpression())
 		{
@@ -517,7 +504,7 @@ public class ClassParser
 			if (name != "u")
 			{
 				throw new ParserException(head,
-					$"Class {_userClass} : Expected operator name get, set, u+ or u-, got {name}.");
+					$"Class {_class} : Expected operator name get, set, u+ or u-, got {name}.");
 			}
 
 			head = _stream.Read();
@@ -530,11 +517,11 @@ public class ClassParser
 				TokenType.Add      => "u+",
 				TokenType.Subtract => "u-",
 				_ => throw new ParserException(head,
-					$"Class {_userClass} : Expected operator name u+ or u-, got {name}{head}."),
+					$"Class {_class} : Expected operator name u+ or u-, got {name}{head}."),
 			};
 		default:
 			throw new ParserException(head,
-				$"Class {_userClass} : Cannot overload {head.TokenType}.");
+				$"Class {_class} : Cannot overload {head.TokenType}.");
 		}
 	}
 
@@ -548,14 +535,14 @@ public class ClassParser
 			if (args != 0)
 			{
 				throw new ParserException(_stream,
-					$"Class {_userClass} : Unary operator overload must take exactly 0 arguments, got {args}.");
+					$"Class {_class} : Unary operator overload must take exactly 0 arguments, got {args}.");
 			}
 			break;
 		case OperatorOverload.Binary:
 			if (args != 1)
 			{
 				throw new ParserException(_stream,
-					$"Class {_userClass} : Binary operator overload must take exactly 1 argument, got {args}.");
+					$"Class {_class} : Binary operator overload must take exactly 1 argument, got {args}.");
 			}
 			break;
 		// Any number of arguments is fine
@@ -566,7 +553,7 @@ public class ClassParser
 			if (args < 1)
 			{
 				throw new ParserException(_stream,
-					$"Class {_userClass} : Set operator overload must take 1 or more arguments, got {args}.");
+					$"Class {_class} : Set operator overload must take 1 or more arguments, got {args}.");
 			}
 			break;
 		default:
@@ -620,9 +607,9 @@ public class ClassParser
 					value = ++lastValue;
 				}
 				
-				var constant = new Constant(name, _userClass, value);
+				var constant = new Constant(name, _class, value);
 			
-				_userClass.LocalUserConstants.Add(constant);
+				_class.LocalUserConstants.Add(constant);
 				
 				nameList.Add(name);
 				valueList.Add(value);
@@ -647,16 +634,16 @@ public class ClassParser
 		var names = new PackedStringArray(nameList.ToArray());
 		var values = new PackedNumberArray(valueList.ToArray());
 		
-		_userClass.CreateConstant(Names, names);
-		_userClass.CreateConstant(Values, values);
-		_userClass.CreateConstant(EnumSize, nameList.Count);
+		_class.CreateConstant(Names, names);
+		_class.CreateConstant(Values, values);
+		_class.CreateConstant(EnumSize, nameList.Count);
 	}
 
 	private double GetEnumValue()
 	{
 		Token head = _stream.Peek();
 				
-		Expression expression = new ExpressionParser(_assembly, _userClass, null,
+		Expression expression = new ExpressionParser(_assembly, _class, null,
 			ExpressionParsingMode.Argument, _stream).Parse();
 
 		if (!expression.IsConstantExpression())

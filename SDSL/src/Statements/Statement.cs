@@ -1,8 +1,16 @@
 namespace SDSL.Statements;
 
-public abstract class Statement : ISourceLocated
+public abstract class Statement
+    : ISourceLocated
 {
-    public SourceLocation Location { get; protected init; }
+    private readonly SourceLocation _location;
+
+    protected Statement(SourceLocation location)
+    {
+        _location = location;
+    }
+    
+    public SourceLocation Location => _location;
     
     public abstract ReturnValue Invoke(Variable[] variables);
 }

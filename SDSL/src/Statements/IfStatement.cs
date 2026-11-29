@@ -3,7 +3,8 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class IfStatement : BlockStatement
+public class IfStatement
+    : BlockStatement
 {
     private readonly Expression _condition;
     private readonly BlockStatement _elseBlock;
@@ -33,16 +34,19 @@ public class IfStatement : BlockStatement
                 $"Failed to evaluate if condition.\n  --> {ex.Message}", ex);
         }
         
+        // Condition was true, run block
         if (result)
         {
             return base.Invoke(variables);
         }
 
+        // Condition was false, run else block
         if (_elseBlock != null)
         {
             return _elseBlock.Invoke(variables);
         }
         
+        // There is no else block, end
         return ReturnValue.None;
     }
 

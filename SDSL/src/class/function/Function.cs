@@ -6,47 +6,64 @@ public abstract partial class Function
 	: VariantObject
 {
 	public const int AnyArgs = -1;
-	
-	public abstract VariantClass LocalClass { get; }
 
-	public string Name { get; protected init; }
-	
-	public bool IsStatic { get; protected init; }
-	
-	public FunctionSignature Signature { get; protected init; }
+	private readonly string _name;
+	private readonly VariantClass _localClass;
+	private readonly bool _isStatic;
+	private readonly FunctionSignature _signature;
 
-	public string FullName => $"{LocalClass.Name}.{Name}";
+	protected Function(
+		string name,
+		VariantClass localClass,
+		bool isStatic,
+		FunctionSignature signature)
+	{
+		_name = name;
+		_localClass = localClass;
+		_isStatic = isStatic;
+		_signature = signature;
+	}
+
+	public string Name => _name;
+	
+	public VariantClass LocalClass => _localClass;
+	
+	public bool IsStatic => _isStatic;
+	
+	public FunctionSignature Signature => _signature;
+
+	public string FullName => $"{LocalClass.Name}.{_name}";
 	
 	public Variant MemberInvoke(Variant self, params Variant[] args)
 	{
-		if (IsStatic)
+		if (_isStatic)
 		{
 			throw new RuntimeException("Cannot call static function as a member function.");
 		}
 
-		if (!self.IsAssignableTo(LocalClass))
+		if (!self.IsAssignableTo(_localClass))
 		{
-			throw new RuntimeException($"Self parameter {self} is not assignable to class {LocalClass}.");
+			throw new RuntimeException($"Self parameter {self} is not assignable to class {_localClass}.");
 		}
 		
 		ValidateArguments(args);
 		
-		return Invoke(self, args);
+		return _Invoke(self, args);
 	}
 	
 	public Variant StaticInvoke(params Variant[] args)
 	{
-		if (!IsStatic)
+		if (!_isStatic)
 		{
 			throw new RuntimeException("Cannot call member function in a non-static context.");
 		}
 
 		ValidateArguments(args);
 		
-		return Invoke(Variant.Nil, args);
+		return _Invoke(Variant.Nil, args);
 	}
 	
-	protected abstract Variant Invoke(Variant self, Variant[] args);
+	protected abstract Variant _Invoke(Variant self, Variant[] args);
 
 	public override string ToString()
 	{
@@ -57,43 +74,43 @@ public abstract partial class Function
 	{
 		var sb = new StringBuilder();
 
-		if (IsStatic)
+		if (_isStatic)
 		{
 			sb.Append("static ");
 		}
 
 		sb.Append("func ");
 		
-		sb.Append(LocalClass.Name);
+		sb.Append(_localClass.Name);
 		sb.Append('.');
-		sb.Append(Name);
+		sb.Append(_name);
 
 		sb.Append('(');
 
-		sb.AppendJoin<FunctionArgument>(", ", Signature.Arguments);
+		sb.AppendJoin<FunctionArgument>(", ", _signature.Arguments);
 
 		sb.Append(") -> ");
 
-		sb.Append(Signature.ReturnType == null ? "Any" : Signature.ReturnType.Name);
+		sb.Append(_signature.ReturnType != null ? _signature.ReturnType.Name : VariantClass.Any);
 
 		return sb.ToString();
 	}
 
 	public void ValidateArguments(Variant[] args)
 	{
-		if (args.Length < Signature.MinArgs)
+		if (args.Length < _signature.MinArgs)
 		{
 			throw new RuntimeException(
-				$"Function {FullName} : Expected minimum of {Signature.MinArgs} arguments, got {args.Length}.");
+				$"Function {FullName} : Expected minimum of {_signature.MinArgs} arguments, got {args.Length}.");
 		}
 
-		if (Signature.MaxArgs >= 0 && args.Length > Signature.MaxArgs)
+		if (_signature.MaxArgs >= 0 && args.Length > _signature.MaxArgs)
 		{
 			throw new RuntimeException(
-				$"Function {FullName} : Expected maximum of {Signature.MaxArgs} arguments, got {args.Length}.");
+				$"Function {FullName} : Expected maximum of {_signature.MaxArgs} arguments, got {args.Length}.");
 		}
 
-		int last = Signature.Arguments.Length - 1;
+		int last = _signature.Arguments.Length - 1;
 		
 		if (last < 0)
 		{
@@ -102,13 +119,13 @@ public abstract partial class Function
 
 		for (int i = 0; i < args.Length; i++)
 		{
-			FunctionArgument fArgument = Signature.Arguments[Math.Min(i, last)];
+			FunctionArgument fArgument = _signature.Arguments[Math.Min(i, last)];
 
-			if (!args[i].IsAssignableTo(fArgument.VariantClass))
+			if (!args[i].IsAssignableTo(fArgument.ValueClass))
 			{
 				// Function Test.foo : Argument 0 [ x: Number ] expected value of type Number, got String.
 				throw new RuntimeException(
-					$"Function {FullName} Argument {i + 1} [ {fArgument} ] expected value of type {fArgument.VariantClass}, got {args[i].Class}.");
+					$"Function {FullName} Argument {i + 1} [ {fArgument} ] expected value of type {fArgument.ValueClass}, got {args[i].Class}.");
 			}
 		}
 	}

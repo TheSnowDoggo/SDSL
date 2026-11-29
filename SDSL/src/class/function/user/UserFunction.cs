@@ -3,45 +3,49 @@ using SDSL.Statements;
 
 namespace SDSL;
 
-public class UserFunction : Function, ISourceLocated
+public class UserFunction
+	: Function
+	, ISourceLocated
 {
+	private readonly Variant[] _defaultValues;
+	private readonly SourceLocation _location;
+	
+	private Statement[] _statements;
+	private int _variableCount;
+	private ArraySegment<Token> _tokens;
+	
 	public UserFunction(
 		string name,
-		VariantClass variantClass,
+		VariantClass parentClass,
 		bool isStatic,
 		FunctionSignature signature,
 		Variant[] defaultValues,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
+	: base(name, parentClass, isStatic, signature)
 	{
-		Name = name;
-		LocalClass = variantClass;
-		IsStatic = isStatic;
-		Signature = signature;
-		DefaultValues = defaultValues;
-		Location = location;
-		Tokens = tokens;
+		_defaultValues = defaultValues;
+		_location = location;
+		_tokens = tokens;
 	}
+
+	public SourceLocation Location => _location;
+
+	public ArraySegment<Token> Tokens => _tokens;
 	
-	public override VariantClass LocalClass { get; }
-	
-	public Variant[] DefaultValues { get; }
-	
-	public SourceLocation Location { get; }
-	
-	public ArraySegment<Token> Tokens { get; set; }
-	
-	public Statement[] Statements { get; set; }
-	public int VariableCount { get; set; }
-	
-	protected override Variant Invoke(Variant self, Variant[] args)
+	protected override Variant _Invoke(Variant self, Variant[] args)
 	{
 		return UnsafeInvoke(InitializeVariables(self, args));
 	}
 	
 	public Variable[] InitializeVariables(Variant self, Variant[] callerArgs)
 	{
-		var variables = new Variable[VariableCount];
+		if (_variableCount == 0)
+		{
+			return [];
+		}
+		
+		var variables = new Variable[_variableCount];
 		
 		int variableIndex = 0;
 		
@@ -56,14 +60,14 @@ public class UserFunction : Function, ISourceLocated
 		
 		for (; i < callerArgs.Length; i++)
 		{
-			variables[variableIndex++] = new Variable(arguments[i].VariantClass, callerArgs[i]);
+			variables[variableIndex++] = new Variable(arguments[i].ValueClass, callerArgs[i]);
 		}
 
 		int defaultValueIndex = 0;
 
 		for (; i < arguments.Length; i++)
 		{
-			variables[variableIndex++] = new Variable(arguments[i].VariantClass, DefaultValues[defaultValueIndex++]);
+			variables[variableIndex++] = new Variable(arguments[i].ValueClass, _defaultValues[defaultValueIndex++]);
 		}
 
 		return variables;
@@ -71,9 +75,9 @@ public class UserFunction : Function, ISourceLocated
 
 	public Variant UnsafeInvoke(Variable[] variables)
 	{
-		for (int i = 0; i < Statements.Length; i++)
+		for (int i = 0; i < _statements.Length; i++)
 		{
-			Statement statement = Statements[i];
+			Statement statement = _statements[i];
 
 			ReturnValue returnValue = statement.Invoke(variables);
 
@@ -102,5 +106,14 @@ public class UserFunction : Function, ISourceLocated
         
 		throw new RuntimeException(Location,
 			$"Function {FullName} expected return type {Signature.ReturnType}, but function ended before returning.");
+	}
+
+	public void SetupStatements(
+		Statement[] statements,
+		int variableCount)
+	{
+		_statements = statements;
+		_variableCount = variableCount;
+		_tokens = ArraySegment<Token>.Empty;
 	}
 }

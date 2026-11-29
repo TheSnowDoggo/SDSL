@@ -2,36 +2,39 @@
 
 namespace SDSL;
 
-public class UserInstanceProperty : UserProperty,
-	ISourceLocated
+public class UserInstanceProperty
+	: UserProperty
+	, ISourceLocated
 {
+	private int _fieldLocation;
+	
 	public UserInstanceProperty(
 		string name,
-		VariantClass localClass,
+		VariantClass parentClass,
 		string prototypeValueClass,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
+	: base(name, parentClass, false, prototypeValueClass)
 	{
-		Name = name;
-		LocalClass = localClass;
-		PrototypeValueClass = prototypeValueClass;
 		Location = location;
 		Tokens = tokens;
 	}
 
-	public override bool IsStatic => false;
-	
-	public int FieldLocation { get; set; }
-	
-	public Expression Expression { get; set; }
-	
-	protected override Variant Get(Variant self)
+	public int FieldLocation
 	{
-		return self.AsVariantObject<UserObject>().Fields[FieldLocation];
+		get => _fieldLocation;
+		set => _fieldLocation = value;
+	}
+	
+	public Expression DefaultExpression { get; set; }
+	
+	protected override Variant _Get(Variant self)
+	{
+		return self.AsVariantObject<UserObject>().Fields[_fieldLocation];
 	}
 
-	protected override void Set(Variant self, Variant value)
+	protected override void _Set(Variant self, Variant value)
 	{
-		self.AsVariantObject<UserObject>().Fields[FieldLocation] = value;
+		self.AsVariantObject<UserObject>().Fields[_fieldLocation] = value;
 	}
 }

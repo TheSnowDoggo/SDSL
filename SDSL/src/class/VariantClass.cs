@@ -7,29 +7,29 @@ namespace SDSL;
 public abstract partial class VariantClass
 	: VariantObject
 {
+	public const string Any = "Any";
+	
 	public string Name { get; protected init;  }
 	
 	public VariantType VariantType { get; protected init; }
 
 	public VariantClass BaseClass { get; set; }
 
-	public abstract Function Constructor { get; }
-	
-	public abstract IReadOnlyList<Function> LocalFunctions { get; }
-	
-	public abstract IReadOnlyList<Property> LocalProperties { get; }
-	
-	public abstract IReadOnlyList<Constant> LocalConstants { get; }
-
 	public FrozenSet<VariantClass> InheritanceTree { get; set; } = FrozenSet<VariantClass>.Empty;
 
 	public HashSet<string> MemberNames { get; set; } = [];
 	
 	public FrozenDictionary<string, Function> FunctionMap { get; set; } = FrozenDictionary<string, Function>.Empty;
-	
 	public FrozenDictionary<string, Property> PropertyMap { get; set; } = FrozenDictionary<string, Property>.Empty;
-	
 	public FrozenDictionary<string, Constant> ConstantMap { get; set; } = FrozenDictionary<string, Constant>.Empty;
+	
+	public abstract VariantAssembly Assembly { get; }
+	
+	public abstract Function Constructor { get; }
+	
+	public abstract IReadOnlyList<Function> LocalFunctions { get; }
+	public abstract IReadOnlyList<Property> LocalProperties { get; }
+	public abstract IReadOnlyList<Constant> LocalConstants { get; }
 	
 	public static Variant GetDefaultValue(VariantClass variantClass)
 	{

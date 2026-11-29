@@ -12,17 +12,12 @@ public class NativeFunction : Function
 		bool isStatic,
 		FunctionSignature signature,
 		NativeFunctionInvoke invoke)
+	: base(name, parentClass, isStatic, signature)
 	{
-		Name = name;
-		LocalClass = parentClass;
-		IsStatic = isStatic;
-		Signature = signature;
 		_invoke = invoke;
 	}
 
-	public override VariantClass LocalClass { get; }
-
-	protected override Variant Invoke(Variant self, Variant[] args)
+	protected override Variant _Invoke(Variant self, Variant[] args)
 	{
 		return _invoke(self, args);
 	}

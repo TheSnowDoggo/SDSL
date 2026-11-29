@@ -2,7 +2,8 @@ using System.Text;
 
 namespace SDSL.Statements;
 
-public class BlockStatement : Statement
+public class BlockStatement
+    : Statement
 {
     protected const int LevelSize = 4;
     
@@ -11,8 +12,8 @@ public class BlockStatement : Statement
     public BlockStatement(
         SourceLocation location,
         Statement[] statements)
+    : base(location)
     {
-        Location = location;
         _statements = statements;
     }
     

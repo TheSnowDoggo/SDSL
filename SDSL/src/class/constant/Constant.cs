@@ -2,24 +2,28 @@
 
 public class Constant
 {
+	private readonly string _name;
+	private readonly VariantClass _parentClass;
+	private readonly Variant _value;
+	
 	public Constant(
 		string name,
-		VariantClass variantClass,
+		VariantClass parentClass,
 		Variant value)
 	{
-		Name = name;
-		VariantClass = variantClass;
-		Value = value;
+		_name = name;
+		_parentClass = parentClass;
+		_value = value;
 	}
-	
-	public string Name { get; }
-	public VariantClass VariantClass { get; }
-	public Variant Value { get; }
 
-	public string FullName => $"{VariantClass}.{Name}";
+	public string Name => _name;
+	public VariantClass ParentClass => _parentClass;
+	public Variant Value => _value;
+
+	public string FullName => $"{_parentClass}.{_name}";
 
 	public override string ToString()
 	{
-		return $"const {VariantClass}.{Name} = {Value}";
+		return $"const {_parentClass}.{_name} = {_value}";
 	}
 }

@@ -3,7 +3,8 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class SwitchStatement : Statement
+public class SwitchStatement
+	: Statement
 {
 	private readonly Expression _expression;
 	private readonly FrozenDictionary<Variant, BlockStatement> _blocks;
@@ -13,9 +14,9 @@ public class SwitchStatement : Statement
 		SourceLocation location,
 		Expression expression,
 		FrozenDictionary<Variant, BlockStatement> blocks,
-		BlockStatement defaultBlock)
+		BlockStatement defaultBlock) 
+	: base(location)
 	{
-		Location = location;
 		_expression = expression;
 		_blocks = blocks;
 		_defaultBlock = defaultBlock;

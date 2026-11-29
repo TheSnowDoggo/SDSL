@@ -10,21 +10,25 @@ public class FunctionParser
 	
 	private readonly VariantAssembly _assembly;
 	private readonly TokenStream _stream;
+
+	private readonly UserFunction _function;
+	private readonly VariableAllocator _allocator;
 	
 	public FunctionParser(
 		VariantAssembly assembly,
 		UserFunction function)
 	{
 		_assembly = assembly;
-		Function = function;
+		_function = function;
 		
 		_stream = new TokenStream(function.Tokens);
 
-		Allocator = new VariableAllocator(_stream);
+		_allocator = new VariableAllocator(_stream);
 	}
-	
-	public UserFunction Function { get; }
-	public VariableAllocator Allocator { get; }
+
+	public UserFunction Function => _function;
+
+	public VariableAllocator Allocator => _allocator;
 
 	public void Parse()
 	{
@@ -35,18 +39,18 @@ public class FunctionParser
 	
 	public void DefineArguments()
 	{
-		Allocator.OpenScope();
+		_allocator.OpenScope();
 		
-		if (!Function.IsStatic)
+		if (!_function.IsStatic)
 		{
-			Allocator.DefineVariable(SelfName);
+			_allocator.DefineVariable(SelfName);
 		}
 		
-		FunctionArgument[] arguments = Function.Signature.Arguments;
+		FunctionArgument[] arguments = _function.Signature.Arguments;
 
 		for (int i = 0; i < arguments.Length; i++)
 		{
-			Allocator.DefineVariable(arguments[i].Name);
+			_allocator.DefineVariable(arguments[i].Name);
 		}
 	}
 
@@ -59,9 +63,7 @@ public class FunctionParser
 			statements.Add(ParseStatement());
 		}
 
-		Function.Statements = statements.ToArray();
-		Function.VariableCount = Allocator.VariableCount;
-		Function.Tokens = ArraySegment<Token>.Empty;
+		_function.SetupStatements(statements.ToArray(), _allocator.VariableCount);
 	}
 
 	private Statement ParseStatement()
@@ -120,7 +122,7 @@ public class FunctionParser
 
 		// define variable after parsing expression to avoid self reference
 		
-		int refLocation = Allocator.DefineVariable(name);
+		int refLocation = _allocator.DefineVariable(name);
 		
 		ConsumeTerminator();
 
@@ -243,11 +245,11 @@ public class FunctionParser
         string identifier = _stream.ConsumeIdentifer();
         
         // The identifier exists inside the loop scope
-        Allocator.OpenScope();
+        _allocator.OpenScope();
         
         VariantClass variableClass = ParseTypeAnnotation();
         
-        int variableLocation = Allocator.DefineVariable(identifier);
+        int variableLocation = _allocator.DefineVariable(identifier);
 
         _stream.Consume(TokenType.In);
 
@@ -383,7 +385,7 @@ public class FunctionParser
     
     private ExpressionParser CreateExpressionParser(ExpressionParsingMode parsingMode)
     {
-	    return new ExpressionParser(_assembly, Function.LocalClass, this, parsingMode, _stream);
+	    return new ExpressionParser(_assembly, _function.LocalClass, this, parsingMode, _stream);
     }
 	
 	private Expression ParseExpression(ExpressionParsingMode parsingMode)
@@ -421,7 +423,7 @@ public class FunctionParser
 
 		if (openScope)
 		{
-			Allocator.OpenScope();
+			_allocator.OpenScope();
 		}
 
 		var statements = new List<Statement>();
@@ -438,7 +440,7 @@ public class FunctionParser
 
 		_stream.Consume(TokenType.CloseBrace);
 		
-		Allocator.CloseScope();
+		_allocator.CloseScope();
 
 		return statements.ToArray();
 	}

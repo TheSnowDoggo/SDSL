@@ -2,9 +2,13 @@ class Program {
     const x = 3;
 
     static func main() {
-        var foo: Function = typeof(Program).get_function('foo');
+        var type := Type.get_type("Program");
 
-        foo();
+        if type {
+            printl(type.name);
+        } else {
+            printl("No type found.");
+        }
     }
 
     static func foo() {

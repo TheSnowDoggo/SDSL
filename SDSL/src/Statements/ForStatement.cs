@@ -3,7 +3,8 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class ForStatement : BlockStatement
+public class ForStatement
+    : BlockStatement
 {
     private readonly int _refLocation;
     private readonly VariantClass _variableClass;

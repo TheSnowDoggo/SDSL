@@ -7,8 +7,8 @@ public partial class Function
     public override VariantClass ObjectClass => Class;
     
     [PropertyExport("String")]
-    public Variant name => Name;
+    public Variant name => _name;
 	
     [PropertyExport("Bool")]
-    public Variant is_static => IsStatic;
+    public Variant is_static => _isStatic;
 }

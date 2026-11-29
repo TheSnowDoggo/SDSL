@@ -3,23 +3,30 @@
 /// <summary>
 /// Represents a user defined <see cref="VariantType.Object"/> object.
 /// </summary>
-public class UserObject : VariantObject
+public class UserObject
+	: VariantObject
 {
+	private const string ToStringName = "to_string";
+	private const string ToBoolName   = "to_bool";
+	private const string EqualsName   = "equals";
+	
+	private readonly VariantClass _objectClass;
+	
 	/// <summary>
 	/// Initializes a new instance of the <see cref="UserObject"/> class from an associated <see cref="VariantClass"/>.
 	/// </summary>
 	/// <param name="objectClass">The class of the object.</param>
 	public UserObject(VariantClass objectClass)
 	{
-		ObjectClass = objectClass;
+		_objectClass = objectClass;
 	}
-	
-	public override VariantClass ObjectClass { get; }
-	
+
+	public override VariantClass ObjectClass => _objectClass;
+
 	/// <summary>
 	/// Gets or sets the user-defined fields stored in the current object.
 	/// </summary>
-	public Variant[] Fields { get; set; }
+	public Variant[] Fields { get; set; } = [];
 	
 	/// <summary>
 	/// Gets or sets the composite base of the object.
@@ -31,7 +38,7 @@ public class UserObject : VariantObject
 
 	public override string ToStringVolatile()
 	{
-		if (!ObjectClass.FunctionMap.TryGetValue("to_string", out Function function))
+		if (!_objectClass.FunctionMap.TryGetValue(ToStringName, out Function function))
 		{
 			return base.ToStringVolatile();
 		}
@@ -43,13 +50,13 @@ public class UserObject : VariantObject
 		catch (Exception ex)
 		{
 			throw new RuntimeException(
-				$"{ToString()}.to_string()\n  --> {ex.Message}", ex);
+				$"{ToString()}.{ToStringName}()\n  --> {ex.Message}", ex);
 		}
 	}
 
 	public override bool ToBoolVolatile()
 	{
-		if (!ObjectClass.FunctionMap.TryGetValue("to_bool", out Function function))
+		if (!_objectClass.FunctionMap.TryGetValue(ToBoolName, out Function function))
 		{
 			return base.ToBoolVolatile();
 		}
@@ -61,13 +68,13 @@ public class UserObject : VariantObject
 		catch (Exception ex)
 		{
 			throw new RuntimeException(
-				$"{ToString()}.to_bool()\n  --> {ex.Message}", ex);
+				$"{ToString()}.{ToBoolName}()\n  --> {ex.Message}", ex);
 		}
 	}
 
 	public override bool EqualsVolatile(VariantObject other)
 	{
-		if (!ObjectClass.FunctionMap.TryGetValue("equals", out Function function))
+		if (!_objectClass.FunctionMap.TryGetValue(EqualsName, out Function function))
 		{
 			return base.EqualsVolatile(other);
 		}
@@ -79,7 +86,7 @@ public class UserObject : VariantObject
 		catch (Exception ex)
 		{
 			throw new RuntimeException(
-				$"{ToString()}.to_bool()\n  --> {ex.Message}", ex);
+				$"{ToString()}.{EqualsName}()\n  --> {ex.Message}", ex);
 		}
 	}
 }

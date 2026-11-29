@@ -1,33 +1,36 @@
 ﻿namespace SDSL;
 
-public class UserStaticProperty : UserProperty,
-	ISourceLocated
+public class UserStaticProperty
+	: UserProperty
+	, ISourceLocated
 {
+	private Variant _value;
+	
 	public UserStaticProperty(
 		string name,
-		VariantClass localClass,
+		VariantClass parentClass,
 		string prototypeValueClass,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
+	: base(name, parentClass, true, prototypeValueClass)
 	{
-		Name = name;
-		LocalClass = localClass;
-		PrototypeValueClass = prototypeValueClass;
 		Location = location;
 		Tokens = tokens;
 	}
 
-	public override bool IsStatic => true;
-	
-	public Variant Value { get; set; }
-	
-	protected override Variant Get(Variant self)
+	public Variant Value
 	{
-		return Value;
+		get => _value;
+		set => _value = value;
+	}
+	
+	protected override Variant _Get(Variant self)
+	{
+		return _value;
 	}
 
-	protected override void Set(Variant self, Variant value)
+	protected override void _Set(Variant self, Variant value)
 	{
-		Value = value;
+		_value = value;
 	}
 }

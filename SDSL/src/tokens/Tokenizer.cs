@@ -218,11 +218,6 @@ public class Tokenizer : IDisposable
             or '_';
     }
 
-    private static bool IsDigit(char c)
-    {
-        return c is >= '0' and <= '9';
-    }
-    
     private static bool IsInnerDigit(char c)
     {
         return c is >= '0' and <= '9' or '.' or '_';
@@ -233,9 +228,14 @@ public class Tokenizer : IDisposable
         return new SourceLocation(_file, _line, _column);
     }
 
-    private void CreateToken(SourceLocation location, TokenType tokenType, Variant value = default)
+    private void CreateToken(SourceLocation location, TokenType tokenType)
     {
-        _tokens.Add(new Token(location, tokenType, value));
+        _tokens.Add(new Token(location, default, tokenType));
+    }
+    
+    private void CreateToken(SourceLocation location, TokenType tokenType, Variant value)
+    {
+        _tokens.Add(new Token(location, value, tokenType));
     }
     
     private void CreateAlphaNumericToken(SourceLocation location, char initial)

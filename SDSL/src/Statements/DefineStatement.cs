@@ -3,7 +3,8 @@ using SDSL.Expressions;
 
 namespace SDSL.Statements;
 
-public class DefineStatement : Statement
+public class DefineStatement
+    : Statement
 {
     private readonly int _index;
     private readonly string _identifer;
@@ -16,8 +17,8 @@ public class DefineStatement : Statement
         string identifier,
         VariantClass variableClass,
         Expression expression)
+    : base(location)
     {
-        Location = location;
         _index = index;
         _identifer = identifier;
         _variableClass = variableClass;

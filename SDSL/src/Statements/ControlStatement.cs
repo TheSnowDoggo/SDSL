@@ -1,14 +1,15 @@
 namespace SDSL.Statements;
 
-public class ControlStatement : Statement
+public class ControlStatement
+    : Statement
 {
     private readonly ReturnValue _returnValue;
     
     public ControlStatement(
         SourceLocation location,
         ReturnValue returnValue)
+    : base(location)
     {
-        Location = location;
         _returnValue = returnValue;
     }
 

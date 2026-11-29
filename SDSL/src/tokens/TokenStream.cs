@@ -3,6 +3,7 @@ namespace SDSL;
 public class TokenStream : ISourceLocated
 {
     private readonly ArraySegment<Token> _tokens;
+    
     private int _position;
 
     public TokenStream(ArraySegment<Token> tokens, int position)
