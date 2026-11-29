@@ -189,13 +189,13 @@ public static class MathClass
     }
     
     [FunctionInfo("x", "n")]
-    [FunctionExport("Number", "Number")]
+    [FunctionExport("Number", 2)]
     public static Variant root(Variant[] args)
     {
         return double.RootN(args[0].AsDouble(), args[1].AsInt32());
     }
 
-    [FunctionExport("Number", "Number")]
+    [FunctionExport("Number", 2)]
     public static Variant pow(Variant[] args)
     {
         return Math.Pow(args[0].AsDouble(), args[1].AsDouble());
@@ -207,31 +207,31 @@ public static class MathClass
         return Math.Exp(args[0].AsDouble());
     }
 
-    [FunctionExport("Number", "Number")]
+    [FunctionExport("Number", 2)]
     public static Variant min(Variant[] args)
     {
         return  Math.Min(args[0].AsDouble(), args[1].AsDouble());
     }
 
-    [FunctionExport("Number", "Number")]
+    [FunctionExport("Number", 2)]
     public static Variant max(Variant[] args)
     {
         return Math.Max(args[0].AsDouble(), args[1].AsDouble());
     }
 
-    [FunctionExport("Number", "Number", "Number")]
+    [FunctionExport("Number", 3)]
     public static Variant clamp(Variant[] args)
     {
         return Math.Clamp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
     }
     
-    [FunctionExport("Number", "Number", "Number")]
+    [FunctionExport("Number", 3)]
     public static Variant lerp(Variant[] args)
     {
         return double.Lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
     }
     
-    [FunctionExport("Number", "Number", "Number")]
+    [FunctionExport("Number", 3)]
     public static Variant inverse_lerp(Variant[] args)
     {
         return _inverse_lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());

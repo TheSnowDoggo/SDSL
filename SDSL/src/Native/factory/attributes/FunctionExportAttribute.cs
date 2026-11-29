@@ -9,6 +9,15 @@ public class FunctionExportAttribute : Attribute
 		MinArgs = MaxArgs = argumentTypes.Length;
 	}
 
+	public FunctionExportAttribute(string repeatType, int count)
+	{
+		string[] types = new string[count];
+		Array.Fill(types, repeatType);
+
+		ArgumentTypes = types;
+		MinArgs = MaxArgs = count;
+	}
+
 	public string[] ArgumentTypes { get; }
 	
 	public int MinArgs { get; init; }
