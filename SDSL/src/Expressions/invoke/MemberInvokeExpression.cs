@@ -28,7 +28,7 @@ public class MemberInvokeExpression : Expression
         catch (Exception ex)
         {
             throw new RuntimeException(
-                $"{StringClass.FormatMemberInvokeFail(function, self, args)}\n  --> {ex.Message}", ex);
+                $"{StringClass.FormatMemberInvokeFail(function, self, args)}\n  --> ex: {ex.Message}", ex);
         }
     }
 

@@ -33,7 +33,7 @@ public class StaticInvokeExpression : Expression
         catch (Exception ex)
         {
             throw new RuntimeException(
-                $"{StringClass.FormatStaticInvokeFail(function, args)}\n  --> {ex.Message}", ex);
+                $"{StringClass.FormatStaticInvokeFail(function, args)}\n  --> ex: {ex.Message}", ex);
         }
     }
 

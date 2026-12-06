@@ -11,33 +11,33 @@ public static class MathClass
     [FunctionExport("Number", "Number")]
     public static Variant fmod(Variant[] args)
     {
-        return FMod(args[0].AsInt32(), args[1].AsInt32());
-    }
-
-    private static double FMod(int x, int y)
-    {
-        int rem = x % y;
-        return rem >= 0 ? rem : rem + y;
+        return _fmod(args[0].AsInt32(), args[1].AsInt32());
+        
+        static double _fmod(int x, int y)
+        {
+            int rem = x % y;
+            return rem >= 0 ? rem : rem + y;
+        }
     }
     
     [FunctionExport("Number")]
     public static Variant factorial(Variant[] args)
     {
-        return Factorial(args[0].AsInt32());
-    }
+        return _factorial(args[0].AsInt32());
 
-    private static double Factorial(int n)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(n);
-
-        double product = 1;
-
-        for (int i = 2; i <= n; i++)
+        static double _factorial(int n)
         {
-            product *= i;
-        }
+            ArgumentOutOfRangeException.ThrowIfNegative(n);
 
-        return product;
+            double product = 1;
+
+            for (int i = 2; i <= n; i++)
+            {
+                product *= i;
+            }
+
+            return product;
+        }
     }
 
     [FunctionExport("Number")]
