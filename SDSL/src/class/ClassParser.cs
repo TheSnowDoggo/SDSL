@@ -87,7 +87,17 @@ public class ClassParser
 		Token nameToken = _stream.Consume(TokenType.Identifier);
 		string className = nameToken.Value.AsString();
 
-		var newClass = new UserClass(className, _assembly);
+		// Parse base class
+		string prototypeBaseClass = _stream.TryConsume(TokenType.Colon)
+			? _stream.ConsumeIdentifer()
+			: null;
+		
+		var newClass = new UserClass(
+			className,
+			_assembly,
+			prototypeBaseClass,
+			nameToken.Location
+		);
 
 		if (!_assembly.Classes.TryAdd(className, newClass))
 		{
@@ -96,12 +106,6 @@ public class ClassParser
 		}
 
 		_assembly.UserClasses.Add(newClass);
-		
-		// Parse base class
-		if (_stream.TryConsume(TokenType.Colon))
-		{
-			newClass.PrototypeBaseClass = _stream.ConsumeIdentifer();
-		}
 
 		return newClass;
 	}
@@ -365,7 +369,11 @@ public class ClassParser
 						$"Class {_class} : Default arguments must all come at the end of a function.");
 				}
 			
-				var argument = new FunctionArgument(name, pValueClass);
+				var argument = new FunctionArgument(
+					name,
+					pValueClass,
+					nameToken.Location
+				);
 				
 				argumentList.Add(argument);
 				

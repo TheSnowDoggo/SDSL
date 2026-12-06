@@ -7,8 +7,6 @@ public class PackedStringArray
 	: VariantObject
 	, IReadOnlyCollection<Variant>
 {
-	public const string ClassName = "PackedStringArray";
-	
 	private readonly string[] _array;
 
 	public PackedStringArray(string[] array)
@@ -16,12 +14,7 @@ public class PackedStringArray
 		_array = array;
 	}
 	
-	public PackedStringArray(int length)
-	{
-		_array = new string[length];
-	}
-
-	public static NativeClass Class { get; } = NativeClass.InheritObject(ClassName);
+	public static NativeClass Class { get; } = NativeClass.CreateCustom("PackedStringArray", ObjectClass.Class);
 
 	public static PackedStringArray Empty { get; } = new PackedStringArray([]);
 
@@ -33,10 +26,10 @@ public class PackedStringArray
 	public Variant size => _array.Length;
 
 	[FunctionInfo("size")]
-	[ConstructorExport("Number", ReturnType = ClassName)]
+	[ConstructorExport("Number", ReturnType = "PackedStringArray")]
 	public static Variant _new(Variant[] args)
 	{
-		return new PackedStringArray(args[0].AsInt32());
+		return new PackedStringArray(new string[(int)args[0]]);
 	}
 	
 	[FunctionExport("String", MaxArgs = -1)]
@@ -51,24 +44,18 @@ public class PackedStringArray
 
 		return new PackedStringArray(arr);
 	}
-	
+
 	[FunctionExport("Number", ReturnType = "String", Name = "get[]")]
-	public Variant _get(Variant[] args)
-	{
-		return _array[args[0].AsInt32()];
-	}
+	public Variant _get(Variant[] args) => _array[args[0].AsInt32()];
 	
 	[FunctionExport("Number", "String", Name = "set[]")]
-	public Variant _set(Variant[] args)
-	{
-		return _array[args[0].AsInt32()] = args[1].AsString();
-	}
+	public Variant _set(Variant[] args) => _array[args[0].AsInt32()] = args[1].AsString();
 
 	[FunctionExport(ReturnType = "Array")]
-	public Variant to_array()
-	{
-		return NativeArray.FromList(_array, static v => v);
-	}
+	public Variant to_array() => NativeArray.FromList(_array, static v => v);
+	
+	[FunctionExport]
+	public Variant to_string() => ToStringVolatile();
 
 	public override string ToStringVolatile()
 	{
@@ -101,8 +88,5 @@ public class PackedStringArray
 		}
 	}
 
-	IEnumerator IEnumerable.GetEnumerator()
-	{
-		return GetEnumerator();
-	}
+	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

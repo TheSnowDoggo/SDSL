@@ -1,12 +1,15 @@
 namespace SDSL;
 
-public class TokenStream : ISourceLocated
+public class TokenStream
+    : ISourceLocated
 {
     private readonly ArraySegment<Token> _tokens;
     
     private int _position;
 
-    public TokenStream(ArraySegment<Token> tokens, int position)
+    public TokenStream(
+        ArraySegment<Token> tokens,
+        int position)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(position);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(position, tokens.Count);
@@ -109,7 +112,9 @@ public class TokenStream : ISourceLocated
         return Consume(TokenType.Identifier).Value.AsString();
     }
     
-    public bool TryConsume(TokenType expectedType, out Token token)
+    public bool TryConsume(
+        TokenType expectedType,
+        out Token token)
     {
         if (_position >= _tokens.Count)
         {
@@ -166,7 +171,9 @@ public class TokenStream : ISourceLocated
         }
     }
 
-    public void SkipStatement(TokenType endToken, bool noTerminators = false)
+    public void SkipStatement(
+        TokenType endToken,
+        bool noTerminators = false)
     {
         if (!TryPeek(out Token start))
         {
@@ -197,7 +204,9 @@ public class TokenStream : ISourceLocated
             case TokenType.CloseBrace:
                 if (bracketDepth == 0)
                     return;
+                
                 bracketDepth--;
+                
                 break;
             }
             

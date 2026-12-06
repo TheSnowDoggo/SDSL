@@ -14,9 +14,14 @@ public class UserInstanceProperty
 		string prototypeValueClass,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
-	: base(name, parentClass, false, prototypeValueClass)
+	: base(
+		name,
+		parentClass,
+		false,
+		prototypeValueClass,
+		location
+	)
 	{
-		Location = location;
 		Tokens = tokens;
 	}
 

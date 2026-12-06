@@ -2,31 +2,43 @@
 
 public class UserClass
 	: VariantClass
+	, ISourceLocated
 {
+	private readonly VariantAssembly _assembly;
+	private readonly string          _prototypeBaseClass;
+	private readonly SourceLocation  _location;
+	
 	public UserClass(
 		string name,
-		VariantAssembly assembly)
+		VariantAssembly assembly,
+		string prototypeBaseClass,
+		SourceLocation location)
+	: base(name, VariantType.Object)
 	{
-		Name = name;
-		VariantType = VariantType.Object;
-		Assembly = assembly;
+		_assembly = assembly;
+		_prototypeBaseClass = prototypeBaseClass;
+		_location = location;
 	}
 
-	public string PrototypeBaseClass { get; set; }
-
-	public override VariantAssembly Assembly { get; }
-
+	public override VariantAssembly Assembly => _assembly;
+	
+	public string PrototypeBaseClass => _prototypeBaseClass;
+	
+	public SourceLocation Location => _location;
+	
 	public override Function Constructor => UserConstructor;
 	
 	public override IReadOnlyList<Function> LocalFunctions => LocalUserFunctions;
 	public override IReadOnlyList<Property> LocalProperties => LocalUserProperties;
 	public override IReadOnlyList<Constant> LocalConstants => LocalUserConstants;
-	
+
+	public override bool IsNative => false;
+
 	public UserConstructor UserConstructor { get; set; }
 	
-	public List<UserFunction> LocalUserFunctions { get; set; } = [];
-	public List<UserProperty> LocalUserProperties { get; set; } = [];
-	public List<Constant> LocalUserConstants { get; set; } = [];
+	public List<UserFunction> LocalUserFunctions { get; } = [];
+	public List<UserProperty> LocalUserProperties { get; } = [];
+	public List<Constant> LocalUserConstants { get; } = [];
 
 	public UserInstanceProperty[] InstanceFields { get; set; }
 	

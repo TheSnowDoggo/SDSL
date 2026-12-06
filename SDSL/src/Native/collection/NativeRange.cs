@@ -13,7 +13,7 @@ public class NativeRange
         _values = values;
     }
 
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Range");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Range", ObjectClass.Class);
     
     public override VariantClass TypeClass => Class;
     
@@ -53,13 +53,7 @@ public class NativeRange
         }
     }
 
-    public IEnumerator<Variant> GetEnumerator()
-    {
-        return _values.GetEnumerator();
-    }
+    public IEnumerator<Variant> GetEnumerator() => _values.GetEnumerator();
 
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

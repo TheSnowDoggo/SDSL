@@ -2,13 +2,17 @@
 
 public static class NumberClass
 {
-	public static NativeClass Class { get; } = NativeClass.CreatePrimitive("Number", VariantType.Number);
+	public static NativeClass Class { get; } = new NativeClass("Number", VariantType.Number, ObjectClass.Class);
 
-	[ConstantExport] public const double Inf     = double.PositiveInfinity;
+	[ConstantExport] public const double PInf    = double.PositiveInfinity;
+	[ConstantExport] public const double NInf    = double.NegativeInfinity;
 	[ConstantExport] public const double Epsilon = double.Epsilon;
 	[ConstantExport] public const double Max     = double.MaxValue;
 	[ConstantExport] public const double Min     = double.MinValue;
 	[ConstantExport] public const double NaN     = double.NaN;
+	[ConstantExport] public const double PI      = Math.PI;
+	[ConstantExport] public const double E       = Math.E;
+	[ConstantExport] public const double Tau     = Math.Tau;
 
 	[FunctionInfo("value")]
 	[FunctionExport("Any")]

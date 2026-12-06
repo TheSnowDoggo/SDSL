@@ -2,24 +2,38 @@
 
 public class FunctionSignature
 {
+	private readonly FunctionArgument[] _arguments;
+	private readonly int _minArgs;
+	private readonly int _maxArgs;
+	private readonly string _prototypeReturnType;
+
+	private VariantClass _returnType;
+	
 	public FunctionSignature(
 		FunctionArgument[] arguments,
 		int minArgs,
 		int maxArgs,
 		string prototypeReturnType)
 	{
-		Arguments = arguments;
-		MinArgs = minArgs;
-		MaxArgs = maxArgs;
-		PrototypeReturnType = prototypeReturnType;
+		_arguments = arguments;
+		_minArgs = minArgs;
+		_maxArgs = maxArgs;
+		_prototypeReturnType = prototypeReturnType;
 	}
 
 	public static FunctionSignature Empty { get; } = new FunctionSignature([], 0, 0, null);
+
+	public FunctionArgument[] Arguments => _arguments;
 	
-	public FunctionArgument[] Arguments { get; }
-	public int MinArgs { get; }
-	public int MaxArgs { get; }
+	public int MinArgs => _minArgs;
+	public int MaxArgs => _maxArgs;
 	
-	public VariantClass ReturnType { get; set; }
-	public string PrototypeReturnType { get; set; }
+	public string PrototypeReturnType => _prototypeReturnType;
+
+	public VariantClass ReturnType => _returnType;
+
+	public void SetReturnType(VariantClass returnType)
+	{
+		_returnType = returnType;
+	}
 }

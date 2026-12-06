@@ -43,13 +43,13 @@ public class ExpressionParser
 
 	    switch (_expressionStack.Count)
 	    {
-	    case 0:
-		    throw new ParserException(_stream, "Expression was empty.");
-	    case 1:
-		    return _expressionStack.Pop();
-	    default:
-		    throw new ParserException(_stream,
-			    $"Expression stack contained multiple items: [{string.Join(", ", _expressionStack)}]");
+		    case 0:
+			    throw new ParserException(_stream, "Expression was empty.");
+		    case 1:
+			    return _expressionStack.Pop();
+		    default:
+			    throw new ParserException(_stream,
+				    $"Expression stack contained multiple items: [{string.Join(", ", _expressionStack)}]");
 	    }
     }
 
@@ -62,7 +62,8 @@ public class ExpressionParser
     
     private static bool IsCallable(Token token)
     {
-	    return token.TokenType is TokenType.Identifier
+	    return token.TokenType
+		    is TokenType.Identifier
 		    or TokenType.Literal
 		    or TokenType.CloseParen
 		    or TokenType.CloseBrace
@@ -71,14 +72,18 @@ public class ExpressionParser
     
     private static bool IsOperand(Token token)
     {
-	    return token.TokenType is TokenType.CloseParen
+	    return token.TokenType
+		    is TokenType.CloseParen
 		    or TokenType.CloseBrace
 		    or TokenType.CloseSquare
 		    or TokenType.Identifier
 		    or TokenType.Literal;
     }
 
-    private static bool ShouldFlush(Token token, int precedence, Token other)
+    private static bool ShouldFlush(
+	    Token token,
+	    int precedence,
+	    Token other)
     {
 	    if (other.TokenType == TokenType.OpenParen)
 	    {
@@ -335,11 +340,13 @@ public class ExpressionParser
     
     private void ParseStaticClassMember(string className)
     {
-        if (!_assembly.Classes.TryGetValue(className, out VariantClass variantClass))
+        if (!_assembly.Classes.ContainsKey(className))
         {
             ParseLocalIdentifier(className);
             return;
         }
+
+        VariantClass variantClass = _assembly.UserGetClass(_stream.Location, className);
         
         // Consume dot
         _stream.Read();
@@ -371,14 +378,14 @@ public class ExpressionParser
                 }
                 
                 // Implicit self.instance_function
-                PushExpression(new FixedInstanceFunctionExpression(LocalRefExpression.Self, function));
+                PushExpression(new FixedInstanceFunctionExpression(function));
             }
             
             return true;
         }
 
         if (variantClass.PropertyMap.TryGetValue(identifier,
-                out Property property))
+            out Property property))
         {
             if (property.IsStatic)
             {
@@ -394,7 +401,7 @@ public class ExpressionParser
                 }
                 
                 // Implicit self.instance_field
-                PushExpression(new FixedInstancePropertyExpression(LocalRefExpression.Self, property));
+                PushExpression(new FixedInstancePropertyExpression(property));
             }
             
             return true;
@@ -414,16 +421,20 @@ public class ExpressionParser
     {
         // Checks are in order of shadowing priority
 
+        bool isStatic = _functionParser == null || _functionParser.Function.IsStatic;
+        
         // Is local variable?
         if (_functionParser != null
             && _functionParser.Allocator.TryGetVariableLocation(identifier, out int location))
         {
-            PushExpression(new LocalRefExpression(location, identifier));
+	        LocalRefExpression localRef = !isStatic && location == 0
+		        ? LocalRefExpression.Self
+		        : new LocalRefExpression(location, identifier);
+	        
+            PushExpression(localRef);
             
             return;
         }
-
-        bool isStatic = _functionParser == null || _functionParser.Function.IsStatic;
 
         // Implicit references in containing class
         if (TryAddImplicitReference(_class, identifier, isStatic))
@@ -431,6 +442,7 @@ public class ExpressionParser
             return;
         }
 
+        // Implicit global references are always static
         if (TryAddImplicitReference(GlobalClass.Class, identifier, true))
         {
 	        return;
@@ -447,8 +459,19 @@ public class ExpressionParser
         PopUnary(token, out Expression selfExpression);
 
         string identifier = _stream.ConsumeIdentifer();
-        
-        PushExpression(new MemberExpression(selfExpression, identifier));
+
+        if (selfExpression != LocalRefExpression.Self)
+        {
+	        PushExpression(new MemberExpression(selfExpression, identifier));
+	        return;
+        }
+
+        // Create a faster fixed instance member expression when an explicit self is used
+        if (!TryAddImplicitReference(_class, identifier, false))
+        {
+	        throw new ParserException(_stream,
+		        $"No local member with name '{identifier}' found.");
+        }
     }
 
     private void ParseConstructor()
@@ -456,11 +479,7 @@ public class ExpressionParser
 	    Token classToken = _stream.Consume(TokenType.Identifier);
         string className = classToken.Value.AsString();
 
-        if (!_assembly.Classes.TryGetValue(className, out VariantClass variantClass))
-        {
-	        throw new ParserException(classToken,
-		        $"Failed to create constructor call : No class with name '{className}' found.");
-        }
+        VariantClass variantClass = _assembly.UserGetClass(classToken.Location, className);
 
         if (variantClass.Constructor == null)
         {
@@ -600,10 +619,7 @@ public class ExpressionParser
 	    Expression[] argumentList = GetParsedArgumentList(TokenType.CloseParen);
 	    
 	    PushExpression(new MemberInvokeExpression(
-		    new FixedInstanceFunctionExpression(
-			    LocalRefExpression.Self,
-			    function
-			),
+		    new FixedInstanceFunctionExpression(function),
 		    argumentList
 		));
     }
@@ -613,13 +629,11 @@ public class ExpressionParser
 	    _stream.Consume(TokenType.OpenParen);
 
 	    Token nameToken = _stream.Consume(TokenType.Identifier);
-	    string name = nameToken.Value.AsString();
 
-	    if (!_assembly.Classes.TryGetValue(name, out VariantClass variantClass))
-	    {
-		    throw new ParserException(nameToken,
-			    $"Type '{name}' not found.");
-	    }
+	    VariantClass variantClass = _assembly.UserGetClass(
+		    nameToken.Location,
+		    nameToken.Value.AsString()
+		);
 
 	    _stream.Consume(TokenType.CloseParen);
 	    

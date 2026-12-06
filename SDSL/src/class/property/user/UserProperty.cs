@@ -7,11 +7,16 @@ public abstract class UserProperty
 		string name,
 		VariantClass parentClass,
 		bool isStatic,
-		string protoypeValueClass)
-		: base(name, parentClass, isStatic, protoypeValueClass)
+		string protoypeValueClass,
+		SourceLocation location) 
+	: base(
+		name,
+		parentClass,
+		isStatic,
+		protoypeValueClass,
+		location
+	)
 	{ }
-	
-	public SourceLocation Location { get; protected init; }
 	
 	public ArraySegment<Token> Tokens { get; protected init; }
 }

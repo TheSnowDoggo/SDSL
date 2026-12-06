@@ -6,7 +6,7 @@ namespace SDSL;
 
 public class FunctionParser
 {
-	public const string SelfName = "self";
+	public const string SelfParameter = "self";
 	
 	private readonly VariantAssembly _assembly;
 	private readonly TokenStream _stream;
@@ -32,18 +32,18 @@ public class FunctionParser
 
 	public void Parse()
 	{
-		DefineArguments();
+		DefineParameters();
 
 		ParseStatements();
 	}
 	
-	public void DefineArguments()
+	public void DefineParameters()
 	{
 		_allocator.OpenScope();
 		
 		if (!_function.IsStatic)
 		{
-			_allocator.DefineVariable(SelfName);
+			_allocator.DefineVariable(SelfParameter);
 		}
 		
 		FunctionArgument[] arguments = _function.Signature.Arguments;
@@ -403,13 +403,7 @@ public class FunctionParser
 		Token classToken = _stream.Consume(TokenType.Identifier);
 		string className = classToken.Value.AsString();
 
-		if (!_assembly.Classes.TryGetValue(className, out VariantClass variantClass))
-		{
-			throw new ParserException(classToken,
-				$"Class with name '{className}' not found.");
-		}
-
-		return variantClass;
+		return _assembly.UserGetClass(classToken.Location, className);
 	}
 
 	private Statement[] ParseStatementBlock(bool openScope = true)

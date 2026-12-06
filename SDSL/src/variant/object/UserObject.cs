@@ -10,18 +10,18 @@ public class UserObject
 	private const string ToBoolName   = "to_bool";
 	private const string EqualsName   = "equals";
 	
-	private readonly VariantClass _objectClass;
+	private readonly VariantClass _typeClass;
 	
 	/// <summary>
 	/// Initializes a new instance of the <see cref="UserObject"/> class from an associated <see cref="VariantClass"/>.
 	/// </summary>
-	/// <param name="objectClass">The class of the object.</param>
-	public UserObject(VariantClass objectClass)
+	/// <param name="typeClass">The class of the object.</param>
+	public UserObject(VariantClass typeClass)
 	{
-		_objectClass = objectClass;
+		_typeClass = typeClass;
 	}
 
-	public override VariantClass TypeClass => _objectClass;
+	public override VariantClass TypeClass => _typeClass;
 
 	/// <summary>
 	/// Gets or sets the user-defined fields stored in the current object.
@@ -38,7 +38,7 @@ public class UserObject
 
 	public override string ToStringVolatile()
 	{
-		if (!_objectClass.FunctionMap.TryGetValue(ToStringName, out Function function))
+		if (!_typeClass.FunctionMap.TryGetValue(ToStringName, out Function function))
 		{
 			return base.ToStringVolatile();
 		}
@@ -56,7 +56,7 @@ public class UserObject
 
 	public override bool ToBoolVolatile()
 	{
-		if (!_objectClass.FunctionMap.TryGetValue(ToBoolName, out Function function))
+		if (!_typeClass.FunctionMap.TryGetValue(ToBoolName, out Function function))
 		{
 			return base.ToBoolVolatile();
 		}
@@ -74,7 +74,7 @@ public class UserObject
 
 	public override bool EqualsVolatile(VariantObject other)
 	{
-		if (!_objectClass.FunctionMap.TryGetValue(EqualsName, out Function function))
+		if (!_typeClass.FunctionMap.TryGetValue(EqualsName, out Function function))
 		{
 			return base.EqualsVolatile(other);
 		}

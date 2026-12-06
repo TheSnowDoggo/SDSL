@@ -12,9 +12,14 @@ public class UserStaticProperty
 		string prototypeValueClass,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
-	: base(name, parentClass, true, prototypeValueClass)
+	: base(
+		name,
+		parentClass,
+		true,
+		prototypeValueClass,
+		location
+	)
 	{
-		Location = location;
 		Tokens = tokens;
 	}
 

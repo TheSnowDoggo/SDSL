@@ -4,6 +4,7 @@ namespace SDSL;
 
 public abstract partial class Function
 	: VariantObject
+	, ISourceLocated
 {
 	public const int AnyArgs = -1;
 
@@ -11,17 +12,20 @@ public abstract partial class Function
 	private readonly VariantClass _localClass;
 	private readonly bool _isStatic;
 	private readonly FunctionSignature _signature;
+	private readonly SourceLocation _location;
 
 	protected Function(
 		string name,
 		VariantClass localClass,
 		bool isStatic,
-		FunctionSignature signature)
+		FunctionSignature signature,
+		SourceLocation location)
 	{
 		_name = name;
 		_localClass = localClass;
 		_isStatic = isStatic;
 		_signature = signature;
+		_location = location;
 	}
 
 	public string Name => _name;
@@ -31,6 +35,8 @@ public abstract partial class Function
 	public bool IsStatic => _isStatic;
 	
 	public FunctionSignature Signature => _signature;
+
+	public SourceLocation Location => _location;
 
 	public string FullName => $"{LocalClass.Name}.{_name}";
 	

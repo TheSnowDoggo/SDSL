@@ -7,17 +7,12 @@ public class NativeStopwatch
 {
     private readonly Stopwatch _sw;
 
-    public NativeStopwatch()
-    {
-        _sw = new Stopwatch();
-    }
-    
     public NativeStopwatch(Stopwatch sw)
     {
         _sw = sw;
     }
 
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Stopwatch");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Stopwatch", ObjectClass.Class);
 
     public override VariantClass TypeClass => Class;
 
@@ -25,9 +20,9 @@ public class NativeStopwatch
     public Variant elapsed => _sw.Elapsed;
     
     [ConstructorExport]
-    public static Variant _new()
+    public static Variant __new()
     {
-        return new NativeStopwatch();
+        return new NativeStopwatch(new Stopwatch());
     }
 
     [FunctionExport]
@@ -40,7 +35,7 @@ public class NativeStopwatch
     public void start() => _sw.Start();
 
     [FunctionExport]
-    public void stop() =>  _sw.Stop();
+    public void stop() => _sw.Stop();
 
     [FunctionExport]
     public void restart() => _sw.Restart();

@@ -1,0 +1,136 @@
+class Program {
+    static var names = [
+        "Applejack",
+        "Rainbow Dash",
+        "Twilight Sparkle",
+        "Rarity",
+        "Fluttershy",
+        "Pinkie Pie",
+        "Spike",
+        "Celestia",
+        "Luna",
+        "Cadance"
+    ];
+
+    static func main() {
+        printl(to_enum_map(typeof(Animals)));
+    }
+
+    static func to_enum_map(enum_type: Type) -> Map {
+        var names := enum_type.get_constant_value("Names");
+        var values := enum_type.get_constant_value("Values");
+
+        if not names or not values {
+            return {};
+        }
+
+        var map := {};
+
+        for i in range(names.size) {
+            map[names[i]] = values[i];
+        }
+
+        return map;
+    }
+
+    static func worker_demo() {
+        var worker := new Worker("Luna", 3);
+
+        worker.deposit(10);
+
+        if worker.withdraw(4) {
+            printl("Stole some money!");
+        } else {
+            printl("Too broke :(");
+        }
+
+        printl(worker);
+    }
+
+    static func fib_array(n: Number) -> Array {
+        if n < 0 {
+            return [];
+        }
+
+        if n == 1 {
+            return [1];
+        }
+
+        var array := new Array(n);
+
+        array[0] = 1;
+        array[1] = 1;
+        
+        for i in range(2, n) {
+            array[i] = array[i - 1] + array[i - 2];
+        }
+
+        return array;
+    }
+
+    static func factorial(n: Number) -> Number {
+        assert(n > 0, "n must be >= 0");
+
+        if n <= 1 {
+            return 1;
+        }
+
+        var product := n;
+
+        for x in range(2, n) {
+            product *= x;
+        }
+
+        return product;
+    }
+}
+
+class Person {
+    var name: String;
+
+    new(name: String) {
+        self.name = name;
+    }
+
+    func to_string() {
+        return String.format("Person(name: '{}')", name);
+    }
+}
+
+class Worker : Person {
+    var money: Number;
+
+    new(name: String, money: Number)
+        : base(name) {
+        self.money = money;
+    }
+
+    func withdraw(amount: Number) -> Bool {
+        assert(amount >= 0, "Cannot withdraw negative money.");
+
+        if (money < amount) {
+            return false;
+        }
+
+        money -= amount;
+
+        return true;
+    }
+
+    func deposit(amount: Number) {
+        assert(amount >= 0, "Cannot deposit negative money.");
+
+        money += amount;
+    }
+    
+    func to_string() {
+        return String.format("Worker(name: '{}', money: ${:0.00})", name, money);
+    }
+}
+
+enum Animals {
+    Fish,
+    Cat,
+    Bird,
+    Pony
+}

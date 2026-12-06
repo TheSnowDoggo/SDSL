@@ -9,7 +9,7 @@ public class NativeStringBuilder
 
 	public NativeStringBuilder() { }
 
-	public static NativeClass Class { get; } = NativeClass.InheritObject("StringBuilder");
+	public static NativeClass Class { get; } = NativeClass.CreateCustom("StringBuilder", ObjectClass.Class);
 
 	public override VariantClass TypeClass => Class;
 
@@ -24,10 +24,7 @@ public class NativeStringBuilder
 	
 	[FunctionInfo("index")]
 	[FunctionExport("Number", Name = "get[]")]
-	public Variant _get(Variant[] args)
-	{
-		return _sb[args[0].AsInt32()].ToString();
-	}
+	public Variant _get(Variant[] args) => _sb[(int)args[0]].ToString();
 	
 	[FunctionInfo("value")]
 	[FunctionExport("Any")]
@@ -65,7 +62,7 @@ public class NativeStringBuilder
 	[FunctionExport("Number", "String")]
 	public Variant insert(Variant[] args)
 	{
-		int index = args[0].AsInt32();
+		int index = (int)args[0];
 
 		if (index < 0 || index >= _sb.Length)
 		{
@@ -83,32 +80,34 @@ public class NativeStringBuilder
 	{
 		return args.Length switch
 		{
-			1 => _remove1(args[0].AsInt32()),
-			2 => _remove2(args[0].AsInt32(), args[1].AsInt32()),
+			1 => _remove1(_sb, (int)args[0]),
+			2 => _remove2(_sb, (int)args[0], (int)args[1]),
 			_ => throw new ArgumentException($"Expected 1 or 2 arguments, got {args.Length}."),
 		};
 		
-		bool _remove1(int startIndex)
+		static bool _remove1(StringBuilder sb, int startIndex)
 		{
-			if (startIndex < 0 || startIndex >= _sb.Length)
+			if (startIndex < 0
+			    || startIndex >= sb.Length)
 			{
 				return false;
 			}
 
-			_sb.Remove(startIndex, _sb.Length - startIndex);
+			sb.Remove(startIndex, sb.Length - startIndex);
 
 			return true;
 		}
 	
-		bool _remove2(int startIndex, int count)
+		static bool _remove2(StringBuilder sb, int startIndex, int count)
 		{
-			if (startIndex < 0 || count < 0
-			                   || startIndex + count > _sb.Length)
+			if (startIndex < 0
+			    || count < 0
+			    || startIndex + count > sb.Length)
 			{
 				return false;
 			}
 		
-			_sb.Remove(startIndex, count);
+			sb.Remove(startIndex, count);
 
 			return true;
 		}

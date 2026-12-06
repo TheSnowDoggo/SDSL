@@ -94,7 +94,11 @@ public class AssemblyLinker
 			if (currentClass is UserClass { InstanceFields: null } userClass)
 			{
 				// Resolve prototype base class type
-				LinkBaseClass(userClass);
+				userClass.BaseClass = ResolveClass(
+					userClass,
+					userClass.Location,
+					userClass.PrototypeBaseClass
+				) ?? ObjectClass.Class;
 				
 				// Add to the allocation stack
 				userClassStack.Push(userClass);
@@ -167,40 +171,47 @@ public class AssemblyLinker
 
 	private void LinkNativeFunctions(NativeClass nativeClass)
 	{
-		if (nativeClass.Constructor != null)
+		Function constructor = nativeClass.Constructor;
+		
+		if (constructor != null)
 		{
-			LinkFunction(nativeClass.Constructor);
+			LinkFunction(nativeClass, constructor);
 		}
 		
 		foreach (NativeFunction function in nativeClass.LocalNativeFunctions)
 		{
-			LinkFunction(function);
+			LinkFunction(nativeClass, function);
 		}
 	}
 	
 	private void LinkUserFunctions(UserClass userClass)
 	{
-		if (userClass.Constructor != null)
+		Function constructor = userClass.Constructor;
+		
+		if (constructor != null)
 		{
-			LinkFunction(userClass.Constructor);
+			LinkFunction(userClass, constructor);
 		}
 		
 		foreach (UserFunction function in userClass.LocalUserFunctions)
 		{
-			LinkFunction(function);
+			LinkFunction(userClass, function);
 
-			if (function.IsStatic && function.Name == EntryPointName)
+			// Function cannot be a entry point
+			if (!(function.IsStatic && function.Name == EntryPointName))
 			{
-				if (_assembly.EntryPoint != null)
-				{
-					throw new ParserException(function,
-						$"Duplicate entry point {function.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
-				}
-
-				ValidateEntryPoint(function);
-
-				_assembly.EntryPoint = function;
+				continue;
 			}
+			
+			if (_assembly.EntryPoint != null)
+			{
+				throw new ParserException(function,
+					$"Duplicate entry point {function.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
+			}
+
+			ValidateEntryPoint(function);
+
+			_assembly.EntryPoint = function;
 		}
 	}
 
@@ -228,107 +239,63 @@ public class AssemblyLinker
 		}
 	}
 
-	private void LinkArguments(Function function)
+	private void LinkFunction(
+		VariantClass parentClass,
+		Function function)
 	{
-		FunctionArgument[] arguments = function.Signature.Arguments;
-			
-		for (int i = 0; i < arguments.Length; i++)
+		// Link arguments
+		foreach (FunctionArgument argument in function.Signature.Arguments)
 		{
-			FunctionArgument argument = arguments[i];
+			VariantClass valueClass = ResolveClass(
+				parentClass,
+				argument.SourceLocation,
+				argument.PrototypeClass
+			);
 
-			string className = argument.PrototypeClass;
-
-			VariantClass argumentClass;
-
-			if (className is null or VariantClass.Any)
-			{
-				argumentClass = null;
-			}
-			else if (!_assembly.Classes.TryGetValue(className, out argumentClass))
-			{
-				throw new NativeFactoryException(
-					$"Function {function.FullName} : Argument {i + 1} had unknown native type '{className}'.");
-			}
-
-			argument.SetValueClass(argumentClass);
+			argument.SetValueClass(valueClass);
 		}
-	}
-
-	private void LinkReturnType(Function function)
-	{
+		
+		// Link return type
 		FunctionSignature signature = function.Signature;
 
-		string pReturnType = signature.PrototypeReturnType;
-			
-		VariantClass returnType;
-
-		if (pReturnType is null or VariantClass.Any)
-		{
-			returnType = null;
-		}
-		else if (!_assembly.Classes.TryGetValue(pReturnType, out returnType))
-		{
-			throw new NativeFactoryException(
-				$"Function {function.FullName} : Return type '{pReturnType}' not found.");
-		}
-
-		signature.ReturnType = returnType;
-		signature.PrototypeReturnType = null;
-	}
-
-	private void LinkFunction(Function function)
-	{
-		LinkArguments(function);
-		LinkReturnType(function);
+		VariantClass returnType = ResolveClass(
+			parentClass,
+			function.Location,
+			signature.PrototypeReturnType
+		);
+		
+		signature.SetReturnType(returnType);
 	}
 
 	private void LinkProperties(VariantClass variantClass)
 	{
 		foreach (Property property in variantClass.LocalProperties)
 		{
-			string pValueClass = property.PrototypeValueClass;
-			
-			VariantClass valueClass;
-
-			switch (pValueClass)
-			{
-			case null:
-			case VariantClass.Any:
-				valueClass = null;
-				break;
-			case IncompleteClass.ImplicitName:
-				valueClass = IncompleteClass.Implicit;
-				break;
-			default:
-				if (!_assembly.Classes.TryGetValue(pValueClass, out valueClass))
-				{
-					throw new NativeFactoryException(
-						$"Property {property.FullName} : Had unknown native value type '{pValueClass}'.");
-				}
-				break;
-			}
+			VariantClass valueClass = ResolveClass(
+				variantClass,
+				property.Location,
+				property.PrototypeValueClass
+			);
 
 			property.SetValueClass(valueClass);
 		}
 	}
-
-	private void LinkBaseClass(UserClass userClass)
+	
+	private VariantClass ResolveClass(
+		VariantClass parentClass,
+		SourceLocation location,
+		string className)
 	{
-		string pBaseClass = userClass.PrototypeBaseClass;
-		
-		VariantClass baseClass;
-
-		if (pBaseClass is null or VariantClass.Any)
+		if (className is null or VariantClass.Any)
 		{
-			baseClass = ObjectClass.Class;
-		}
-		else if (!_assembly.Classes.TryGetValue(pBaseClass, out baseClass))
-		{
-			throw new NativeFactoryException(
-				$"Class {userClass.Name} : Base class '{pBaseClass}' not found.");
+			return null;
 		}
 
-		userClass.BaseClass = baseClass;
-		userClass.PrototypeBaseClass = null;
+		if (parentClass.IsNative)
+		{
+			return _assembly.NativeGetClass(className);
+		}
+
+		return _assembly.UserGetClass(location, className);
 	}
 }

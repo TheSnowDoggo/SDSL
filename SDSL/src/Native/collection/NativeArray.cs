@@ -7,18 +7,14 @@ public class NativeArray
     : VariantObject
     , IReadOnlyCollection<Variant>
 {
-    private readonly List<Variant> _values = [];
+    private readonly List<Variant> _values;
 
-    public NativeArray()
-    {
-    }
-    
     public NativeArray(List<Variant> values)
     {
         _values = values;
     }
 
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Array");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Array", ObjectClass.Class);
 
     public override VariantClass TypeClass => Class;
 
@@ -41,32 +37,38 @@ public class NativeArray
         return new NativeArray(values);
     }
 
-    public static NativeArray FromList<T>(IReadOnlyList<T> arr, Func<T, Variant> convert)
+    public static NativeArray FromList<T>(IReadOnlyList<T> list, Func<T, Variant> convert)
     {
-        int length = arr.Count;
+        int length = list.Count;
         
         var items = new List<Variant>(length);
 
         for (int i = 0; i < length; i++)
         {
-            items.Add(convert(arr[i]));
+            items.Add(convert(list[i]));
         }
 
         return new NativeArray(items);
     }
-    
-    public void Add(Variant value)
-    {
-        _values.Add(value);
-    }
 
+    public static T[] Convert<T>(Variant[] values, Func<Variant, T> convert)
+    {
+        int count = values.Length;
+        
+        T[] arr = new T[count];
+        for (int i = 0; i < count; i++)
+            arr[i] = convert(values[i]);
+        
+        return arr;
+    }
+    
     [FunctionInfo("size", "default_value")]
     [ConstructorExport("Number", "Any", MinArgs = 0)]
-    public static Variant _new(Variant[] args) => args.Length switch
+    public static Variant __new(Variant[] args) => args.Length switch
     {
-        0 => new NativeArray(),
-        1 => Create(args[0].AsInt32(), Variant.Nil),
-        2 => Create(args[0].AsInt32(), args[1]),
+        0 => new NativeArray([]),
+        1 => Create((int)args[0], Variant.Nil),
+        2 => Create((int)args[0], args[1]),
         _ => throw new ArgumentException($"Expected 0 or 1 arguments, got {args.Length}."),
     };
 
@@ -95,31 +97,19 @@ public class NativeArray
 
     [FunctionInfo("index")]
     [FunctionExport("Number", Name = "get[]")]
-    public Variant _get(Variant[] args)
-    {
-        return _values[args[0].AsInt32()];
-    }
+    public Variant _get(Variant[] args) => _values[args[0].AsInt32()];
     
     [FunctionInfo("index", "value")]
     [FunctionExport("Number", "Any", Name = "set[]")]
-    public Variant _set(Variant[] args)
-    {
-        return _values[args[0].AsInt32()] = args[1];
-    }
+    public Variant _set(Variant[] args) => _values[args[0].AsInt32()] = args[1];
     
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public void push_back(Variant[] args)
-    {
-        _values.Add(args[0]);
-    }
+    public void push_back(Variant[] args) => _values.Add(args[0]);
 
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public void push_front(Variant[] args)
-    {
-        _values.Insert(0, args[0]);
-    }
+    public void push_front(Variant[] args) => _values.Insert(0, args[0]);
 
     [FunctionExport]
     public Variant pop_back()
@@ -153,10 +143,7 @@ public class NativeArray
 
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant erase(Variant[] args)
-    {
-        return _values.Remove(args[0]);
-    }
+    public Variant erase(Variant[] args) => _values.Remove(args[0]);
 
     [FunctionInfo("index")]
     [FunctionExport("Number")]
@@ -176,39 +163,25 @@ public class NativeArray
 
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant index_of(Variant[] args)
-    {
-        return _values.IndexOf(args[0]);
-    }
+    public Variant index_of(Variant[] args) => _values.IndexOf(args[0]);
 
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant has(Variant[] args)
-    {
-        return _values.Contains(args[0]);
-    }
+    public Variant has(Variant[] args) => _values.Contains(args[0]);
 
     [FunctionExport]
-    public void clear()
-    {
-        _values.Clear();
-    }
+    public void clear() => _values.Clear();
 
     [FunctionExport]
-    public void sort()
-    {
-        _values.Sort();
-    }
+    public void sort() => _values.Sort();
     
     [FunctionInfo("fill_value")]
     [FunctionExport("Any")]
     public void fill(Variant[] args)
     {
-        Variant value = args[0];
-        
         for (int i = 0; i < _values.Count; i++)
         {
-            _values[i] = value;
+            _values[i] = args[0];
         }
     }
 
@@ -219,12 +192,9 @@ public class NativeArray
     }
 
     [FunctionExport]
-    public Variant to_string()
-    {
-        return ToString();
-    }
+    public Variant to_string() => ToStringVolatile();
 
-    public override string ToString()
+    public override string ToStringVolatile()
     {
         if (_values.Count == 0)
         {
@@ -248,13 +218,7 @@ public class NativeArray
         return sb.ToString();
     }
 
-    public IEnumerator<Variant> GetEnumerator()
-    {
-        return _values.GetEnumerator();
-    }
+    public IEnumerator<Variant> GetEnumerator() => _values.GetEnumerator();
 
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

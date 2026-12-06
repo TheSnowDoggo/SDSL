@@ -24,7 +24,7 @@ public abstract class VariantObject
 	/// <returns>A user-defined string that represents the current object.</returns>
 	public virtual string ToStringVolatile()
 	{
-		return ToString();
+		return $"Object<{TypeClass.Name}>";
 	}
 
 	/// <summary>

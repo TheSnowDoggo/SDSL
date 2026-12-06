@@ -541,7 +541,7 @@ public static class NativeClassFactory
 		{
 			string name = i < names.Length ? names[i] : $"arg_{i + 1}";
 			
-			arguments[i] = new FunctionArgument(name, argumentTypes[i]);
+			arguments[i] = new FunctionArgument(name, argumentTypes[i], SourceLocation.Native);
 		}
 
 		return new FunctionSignature(

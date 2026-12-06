@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using SDSL.Native;
 
 namespace SDSL;
@@ -10,12 +11,19 @@ namespace SDSL;
 public readonly struct Variant
 	: IEquatable<Variant>
 {
-	private static unsafe class UnsafeConversions
+	// Unsafe reinterpret casts for numeric types
+	private static unsafe class UnsafeCasts
 	{
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static double PackDateTime(DateTime value) => *(double*)&value;
+		
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static double PackTimeSpan(TimeSpan value) => *(double*)&value;
 	
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static DateTime UnpackDateTime(double value) => *(DateTime*)&value;
+		
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static TimeSpan UnpackTimeSpan(double value) => *(TimeSpan*)&value;
 	}
 	
@@ -54,7 +62,7 @@ public readonly struct Variant
 	/// <param name="value">The <see cref="DateTime"/> value to store.</param>
 	public Variant(DateTime value)
 	{
-		_double = UnsafeConversions.PackDateTime(value);
+		_double = UnsafeCasts.PackDateTime(value);
 		_variantType = VariantType.DateTime;
 	}
 	
@@ -64,7 +72,7 @@ public readonly struct Variant
 	/// <param name="value">The <see cref="TimeSpan"/> value to store.</param>
 	public Variant(TimeSpan value)
 	{
-		_double = UnsafeConversions.PackTimeSpan(value);
+		_double = UnsafeCasts.PackTimeSpan(value);
 		_variantType = VariantType.TimeSpan;
 	}
 	
@@ -94,7 +102,7 @@ public readonly struct Variant
 	/// <remarks>
 	/// The value is equivalent to the <see langword="default"/> value.
 	/// </remarks>
-	public static Variant Nil { get; } = new Variant();
+	public static Variant Nil => default;
 
 	/// <summary>
 	/// Gets the <see cref="VariantType"/> of the value.
@@ -119,23 +127,19 @@ public readonly struct Variant
 		_ => throw new InvalidOperationException($"Had invalid Variant type {_variantType}."),
 	};
 
-	public static implicit operator Variant(bool value)
-		=> new Variant(value);
-	
-	public static implicit operator Variant(double value)
-		=> new Variant(value);
-	
-	public static implicit operator Variant(DateTime value)
-		=> new Variant(value);
-	
-	public static implicit operator Variant(TimeSpan value)
-		=> new Variant(value);
-	
-	public static implicit operator Variant(string value)
-		=> new Variant(value);
-	
-	public static implicit operator Variant(VariantObject value)
-		=> new Variant(value);
+	public static implicit operator Variant(bool value) => new Variant(value);
+	public static implicit operator Variant(double value) => new Variant(value);
+	public static implicit operator Variant(DateTime value) => new Variant(value);
+	public static implicit operator Variant(TimeSpan value) => new Variant(value);
+	public static implicit operator Variant(string value) => new Variant(value);
+	public static implicit operator Variant(VariantObject value) => new Variant(value);
+
+	public static explicit operator bool(Variant value) => value.AsBool();
+	public static explicit operator double(Variant value) => value._double;
+	public static explicit operator DateTime(Variant value) => value.AsDateTime();
+	public static explicit operator TimeSpan(Variant value) => value.AsTimeSpan();
+	public static explicit operator string(Variant value) => value.AsString();
+	public static explicit operator VariantObject(Variant value) => value.AsVariantObject();
 
 	public static bool operator ==(Variant left, Variant right) => left.Equals(right);
 	public static bool operator !=(Variant left, Variant right) => !left.Equals(right);
@@ -150,7 +154,8 @@ public readonly struct Variant
 	{
 		Type type = obj.GetType();
 		
-		if (GlobalMaps.VariantTypeMap.TryGetValue(type, out VariantType variantType))
+		if (GlobalMaps.VariantTypeMap.TryGetValue(type,
+			    out VariantType variantType))
 		{
 			return variantType switch
 			{
@@ -179,6 +184,7 @@ public readonly struct Variant
 	/// No type checking is performed, so only call if you know the type is <see cref="VariantType.Bool"/>.
 	/// </remarks>
 	/// <returns>The associated <see cref="bool"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public bool AsBool()
 	{
 		return _double != 0;
@@ -191,6 +197,7 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated double-precision floating-point value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public double AsDouble()
 	{
 		return _double;
@@ -203,6 +210,7 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated single-precision floating-point value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public float AsSingle()
 	{
 		return (float)_double;
@@ -215,6 +223,7 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated <see cref="int"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public int AsInt32()
 	{
 		return (int)_double;
@@ -227,9 +236,10 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated <see cref="DateTime"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public DateTime AsDateTime()
 	{
-		return UnsafeConversions.UnpackDateTime(_double);
+		return UnsafeCasts.UnpackDateTime(_double);
 	}
 	
 	/// <summary>
@@ -239,9 +249,10 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated <see cref="TimeSpan"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public TimeSpan AsTimeSpan()
 	{
-		return UnsafeConversions.UnpackTimeSpan(_double);
+		return UnsafeCasts.UnpackTimeSpan(_double);
 	}
 
 	/// <summary>
@@ -251,6 +262,7 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated <see cref="String"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public string AsString()
 	{
 		return (string)_object;
@@ -263,6 +275,7 @@ public readonly struct Variant
 	/// No type checking is performed.
 	/// </remarks>
 	/// <returns>The associated <see cref="VariantObject"/> value.</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public VariantObject AsVariantObject()
 	{
 		return (VariantObject)_object;
@@ -328,7 +341,7 @@ public readonly struct Variant
 	public override string ToString() => _variantType switch
 	{
 		VariantType.Nil      => "nil",
-		VariantType.Bool     => _double != 0 ? "true" : "false",
+		VariantType.Bool     => AsBool() ? "true" : "false",
 		VariantType.Number   => _double.ToString(CultureInfo.InvariantCulture),
 		VariantType.DateTime => AsDateTime().ToString(CultureInfo.InvariantCulture),
 		VariantType.TimeSpan => AsTimeSpan().ToString(null, CultureInfo.InvariantCulture),
@@ -346,7 +359,7 @@ public readonly struct Variant
 	public string ToStringVolatile(string format, IFormatProvider formatProvider) => _variantType switch
 	{
 		VariantType.Nil      => "nil",
-		VariantType.Bool     => _double != 0 ? "true" : "false",
+		VariantType.Bool     => AsBool() ? "true" : "false",
 		VariantType.Number   => _double.ToString(format, formatProvider),
 		VariantType.DateTime => AsDateTime().ToString(format, formatProvider),
 		VariantType.TimeSpan => AsTimeSpan().ToString(format, formatProvider),
@@ -373,7 +386,8 @@ public readonly struct Variant
 	{
 		VariantType.Nil    => false,
 		VariantType.Bool   => AsBool(),
-		VariantType.Object => isVolatile && AsVariantObject().ToBoolVolatile(),
+		// Returns true if not-volatile, otherwise uses user-defined conversion
+		VariantType.Object => isVolatile || AsVariantObject().ToBoolVolatile(),
 		_ => true,
 	};
 	
@@ -398,12 +412,17 @@ public readonly struct Variant
 		
 		return _variantType switch
 		{
-			VariantType.Nil => true,
-			VariantType.Bool or VariantType.Number => _double == other._double,
+			VariantType.Nil      => true,
+			VariantType.Bool     => AsBool() == other.AsBool(),
+			VariantType.Number   => _double == other._double,
 			VariantType.DateTime => AsDateTime().Equals(other.AsDateTime()),
 			VariantType.TimeSpan => AsTimeSpan().Equals(other.AsTimeSpan()),
 			VariantType.String   => AsString().Equals(other.AsString(), StringComparison.Ordinal),
-			VariantType.Object   => isVolatile ? AsVariantObject().EqualsVolatile(other.AsVariantObject()) : _object == other._object,
+			VariantType.Object   => isVolatile
+				// Use user-defined equality
+				? AsVariantObject().EqualsVolatile(other.AsVariantObject())
+				// Default reference equality
+				: _object == other._object,
 			_ => throw new InvalidOperationException($"Had invalid Variant type {_variantType}."),
 		};
 	}
@@ -425,7 +444,8 @@ public readonly struct Variant
 	/// </summary>
 	/// <param name="variantClass">The variant class to check against.</param>
 	/// <returns><see langword="true"/> if the variant is assignable; otherwise, <see langword="false"/>.</returns>
-	public bool IsAssignableTo([AllowNull] VariantClass variantClass)
+	public bool IsAssignableTo(
+		[AllowNull] VariantClass variantClass)
 	{
 		return Class.IsAssignableTo(variantClass);
 	}

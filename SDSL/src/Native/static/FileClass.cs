@@ -2,7 +2,7 @@ namespace SDSL.Native;
 
 public static class FileClass
 {
-    public static NativeClass Class { get; } = NativeClass.InheritObject("File");
+    public static NativeClass Class { get; } = NativeClass.CreateStatic("File", SandboxFlags.File);
 
     [FunctionInfo("filepath")]
     [FunctionExport("String")]
@@ -25,5 +25,11 @@ public static class FileClass
     public static void write_text(Variant[] args)
     {
         File.WriteAllText(args[0].AsString(), args[1].AsString());
+    }
+
+    [FunctionExport("String", MinArgs = 2, MaxArgs = -1)]
+    public static Variant combine_path(Variant[] args)
+    {
+        return Path.Combine(NativeArray.Convert(args, static v => (string)v));
     }
 }

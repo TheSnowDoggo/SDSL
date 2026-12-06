@@ -10,7 +10,7 @@ public class ReturnStatement
     public ReturnStatement(
         SourceLocation location,
         Expression expression)
-        : base(location)
+    : base(location)
     {
         _expression = expression;
     }

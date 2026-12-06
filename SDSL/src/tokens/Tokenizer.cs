@@ -2,7 +2,8 @@ using System.Text;
 
 namespace SDSL;
 
-public class Tokenizer : IDisposable
+public class Tokenizer
+    : IDisposable
 {
     private readonly TextReader _reader;
     private readonly string _file;
@@ -20,182 +21,33 @@ public class Tokenizer : IDisposable
         _file = file;
     }
     
-    public Tokenizer(string s)
-    {
-        _reader = new StringReader(s);
-    }
-    
     public static Token[] TokenizeExpression(string expression)
     {
-        return new Tokenizer(expression).Tokenize();
+        using var tokenizer = new Tokenizer(new StringReader(expression));
+        
+        return tokenizer.Tokenize();
     }
 
     public Token[] Tokenize()
     {
         _tokens = [];
 
-        _line = 1;
+        _line   = 1;
         _column = 0;
 
-        while (TryPeek(out char initial))
+        while (TryPeek(out char c))
         {
-            if (initial <= ' ')
+            if (c <= ' ')
             {
                 Advance();
                 continue;
             }
             
-            SourceLocation location = GetLocation();
+            SourceLocation loc = new SourceLocation(_file, _line, _column);
             
             Advance();
 
-            switch (initial)
-            {
-            case '(':
-                CreateToken(location, TokenType.OpenParen);
-                break;
-            case ')':
-                CreateToken(location, TokenType.CloseParen);
-                break;
-            case '{':
-                CreateToken(location, TokenType.OpenBrace);
-                break;
-            case '}':
-                CreateToken(location, TokenType.CloseBrace);
-                break;
-            case '[':
-                CreateToken(location, TokenType.OpenSquare);
-                break;
-            case ']':
-                CreateToken(location, TokenType.CloseSquare);
-                break;
-            case ':':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.TypeAssign
-                    : TokenType.Colon);
-                break;
-            case ';':
-                CreateToken(location, TokenType.Semicolon);
-                break;
-            case ',':
-                CreateToken(location, TokenType.Comma);
-                break;
-            case '.':
-                CreateDotToken(location);
-                break;
-            case '*':
-                CreateToken(location, TryConsume('*')
-                    ? TryConsume('=')
-                        ? TokenType.PowerAssign
-                        : TokenType.Power
-                    : TryConsume('=')
-                        ? TokenType.MultiplyAssign
-                        : TokenType.Multiply);
-                break;
-            case '/':
-                CreateToken(location, TryConsume('/')
-                    ? TryConsume('=')
-                        ? TokenType.IDivideAssign
-                        : TokenType.IDivide
-                    : TryConsume('=')
-                        ? TokenType.DivideAssign
-                        : TokenType.Divide);
-                break;
-            case '%':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.ModuloAssign
-                    : TokenType.Modulo);
-                break;
-            case '+':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.AddAssign
-                    : TokenType.Add);
-                break;
-            case '-':
-                CreateToken(location, TryConsume('>')
-                    ? TokenType.Arrow
-                    : TryConsume('=')
-                        ? TokenType.SubtractAssign
-                        : TokenType.Subtract);
-                break;
-            case '<':
-                CreateToken(location, TryConsume('<')
-                    ? TryConsume('=')
-                        ? TokenType.ShiftLeftAssign
-                        : TokenType.ShiftLeft
-                    : TryConsume('=')
-                        ? TokenType.LessThanOrEqual
-                        : TokenType.LessThan);
-                break;
-            case '>':
-                CreateToken(location, TryConsume('>')
-                    ? TryConsume('>')
-                        ? TryConsume('=')
-                            ? TokenType.ShiftRightUAssign
-                            : TokenType.ShiftRightU
-                        : TryConsume('=')
-                            ? TokenType.ShiftRightAssign
-                            : TokenType.ShiftRight
-                    : TryConsume('=')
-                        ? TokenType.GreaterThanOrEqual
-                        : TokenType.GreaterThan);
-                break;
-            case '=':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.Equal
-                    : TokenType.Assign);
-                break;
-            case '!':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.NotEqual
-                    : TokenType.Not);
-                break;
-            case '&':
-                CreateToken(location, TryConsume('&')
-                    ? TokenType.ConditionalAnd
-                    : TryConsume('=')
-                        ? TokenType.AndAssign
-                        : TokenType.And);
-                break;
-            case '^':
-                CreateToken(location, TryConsume('=')
-                    ? TokenType.XorAssign
-                    : TokenType.Xor);
-                break;
-            case '|':
-                CreateToken(location, TryConsume('|')
-                    ? TokenType.ConditionalOr
-                    : TryConsume('=')
-                        ? TokenType.OrAssign
-                        : TokenType.Or);
-                break;
-            case >= 'A' and <= 'Z'
-                or >= 'a' and <= 'z'
-                or '_':
-                CreateAlphaNumericToken(location, initial);
-                break;
-            case '"' or '\'':
-                CreateStringToken(location, initial);
-                break;
-            case >= '0' and <= '9':
-                CreateDenaryNumberToken(location, initial);
-                break;
-            case '#':
-                if (TryPeek(out char next)
-                    && next == '*')
-                {
-                    Advance();
-                    SkipMultiComment(location);
-                }
-                else
-                {
-                    SkipSingleComment();
-                }
-                break;
-            default:
-                throw new ParserException(location,
-                    $"Read unrecognised symbol: '{initial}'");
-            }
+            NextCharacter(loc, c);
         }
 
         Token[] tokens = _tokens.ToArray();
@@ -209,7 +61,7 @@ public class Tokenizer : IDisposable
         _reader.Dispose();
         GC.SuppressFinalize(this);
     }
-
+    
     private static bool IsAlphaNumeric(char c)
     {
         return c is >= 'A' and <= 'Z'
@@ -223,25 +75,175 @@ public class Tokenizer : IDisposable
         return c is >= '0' and <= '9' or '.' or '_';
     }
 
-    private SourceLocation GetLocation()
+    private void NextCharacter(
+        SourceLocation loc,
+        char c)
     {
-        return new SourceLocation(_file, _line, _column);
+        switch (c)
+        {
+            case '(':
+                CreateToken(loc, TokenType.OpenParen);
+                break;
+            case ')':
+                CreateToken(loc, TokenType.CloseParen);
+                break;
+            case '{':
+                CreateToken(loc, TokenType.OpenBrace);
+                break;
+            case '}':
+                CreateToken(loc, TokenType.CloseBrace);
+                break;
+            case '[':
+                CreateToken(loc, TokenType.OpenSquare);
+                break;
+            case ']':
+                CreateToken(loc, TokenType.CloseSquare);
+                break;
+            case ':':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.TypeAssign
+                    : TokenType.Colon);
+                break;
+            case ';':
+                CreateToken(loc, TokenType.Semicolon);
+                break;
+            case ',':
+                CreateToken(loc, TokenType.Comma);
+                break;
+            case '.':
+                CreateToken(loc, TryConsume('.')
+                    ? TokenType.Elipse
+                    : TokenType.Dot);
+                break;
+            case '*':
+                CreateToken(loc, TryConsume('*')
+                    ? TryConsume('=')
+                        ? TokenType.PowerAssign
+                        : TokenType.Power
+                    : TryConsume('=')
+                        ? TokenType.MultiplyAssign
+                        : TokenType.Multiply);
+                break;
+            case '/':
+                CreateToken(loc, TryConsume('/')
+                    ? TryConsume('=')
+                        ? TokenType.IDivideAssign
+                        : TokenType.IDivide
+                    : TryConsume('=')
+                        ? TokenType.DivideAssign
+                        : TokenType.Divide);
+                break;
+            case '%':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.ModuloAssign
+                    : TokenType.Modulo);
+                break;
+            case '+':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.AddAssign
+                    : TokenType.Add);
+                break;
+            case '-':
+                CreateToken(loc, TryConsume('>')
+                    ? TokenType.Arrow
+                    : TryConsume('=')
+                        ? TokenType.SubtractAssign
+                        : TokenType.Subtract);
+                break;
+            case '<':
+                CreateToken(loc, TryConsume('<')
+                    ? TryConsume('=')
+                        ? TokenType.ShiftLeftAssign
+                        : TokenType.ShiftLeft
+                    : TryConsume('=')
+                        ? TokenType.LessThanOrEqual
+                        : TokenType.LessThan);
+                break;
+            case '>':
+                CreateToken(loc, TryConsume('>')
+                    ? TryConsume('>')
+                        ? TryConsume('=')
+                            ? TokenType.ShiftRightUAssign
+                            : TokenType.ShiftRightU
+                        : TryConsume('=')
+                            ? TokenType.ShiftRightAssign
+                            : TokenType.ShiftRight
+                    : TryConsume('=')
+                        ? TokenType.GreaterThanOrEqual
+                        : TokenType.GreaterThan);
+                break;
+            case '=':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.Equal
+                    : TokenType.Assign);
+                break;
+            case '!':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.NotEqual
+                    : TokenType.Not);
+                break;
+            case '&':
+                CreateToken(loc, TryConsume('&')
+                    ? TokenType.ConditionalAnd
+                    : TryConsume('=')
+                        ? TokenType.AndAssign
+                        : TokenType.And);
+                break;
+            case '^':
+                CreateToken(loc, TryConsume('=')
+                    ? TokenType.XorAssign
+                    : TokenType.Xor);
+                break;
+            case '|':
+                CreateToken(loc, TryConsume('|')
+                    ? TokenType.ConditionalOr
+                    : TryConsume('=')
+                        ? TokenType.OrAssign
+                        : TokenType.Or);
+                break;
+            case >= 'A' and <= 'Z'
+                or >= 'a' and <= 'z'
+                or '_':
+                CreateAlphaNumericToken(loc, c);
+                break;
+            case '"' or '\'':
+                CreateStringToken(loc, c);
+                break;
+            case >= '0' and <= '9':
+                CreateDenaryNumberToken(loc, c);
+                break;
+            case '#':
+                if (TryPeek(out char next)
+                    && next == '*')
+                {
+                    Advance();
+                    SkipMultiComment(loc);
+                }
+                else
+                {
+                    SkipSingleComment();
+                }
+                break;
+            default:
+                throw new ParserException(loc,
+                    $"Read unrecognised symbol: '{c}'");
+        }
     }
 
-    private void CreateToken(SourceLocation location, TokenType tokenType)
+    private void CreateToken(
+        SourceLocation loc,
+        TokenType tokenType,
+        Variant value = default)
     {
-        _tokens.Add(new Token(location, default, tokenType));
+        _tokens.Add(new Token(loc, tokenType, value));
     }
     
-    private void CreateToken(SourceLocation location, TokenType tokenType, Variant value)
-    {
-        _tokens.Add(new Token(location, value, tokenType));
-    }
-    
-    private void CreateAlphaNumericToken(SourceLocation location, char initial)
+    private void CreateAlphaNumericToken(
+        SourceLocation loc,
+        char c)
     {
         var sb = new StringBuilder();
-        sb.Append(initial);
+        sb.Append(c);
 
         while (TryPeek(out char peek)
                && IsAlphaNumeric(peek))
@@ -252,22 +254,26 @@ public class Tokenizer : IDisposable
 
         string str = sb.ToString();
 
+        // Is it a keyword? e.g. if, class
         if (GlobalMaps.KeywordMap.TryGetValue(str, out TokenType keywordType))
         {
-            CreateToken(location, keywordType);
+            CreateToken(loc, keywordType);
             return;
         }
 
+        // Is it a literal? e.g. true, false or nil
         if (GlobalMaps.LiteralMap.TryGetValue(str, out Variant literal))
         {
-            CreateToken(location, TokenType.Literal, literal);
+            CreateToken(loc, TokenType.Literal, literal);
             return;
         }
         
-        CreateToken(location, TokenType.Identifier, str);
+        CreateToken(loc, TokenType.Identifier, str);
     }
 
-    private void CreateStringToken(SourceLocation location, char delimiter)
+    private void CreateStringToken(
+        SourceLocation loc,
+        char delimiter)
     {
         var sb = new StringBuilder();
 
@@ -291,23 +297,26 @@ public class Tokenizer : IDisposable
 
         if (!Advance())
         {
-            throw new ParserException(location,
+            throw new ParserException(loc,
                 $"String literal missing end delimiter: {delimiter}.");
         }
         
         string str = sb.ToString();
 
-        CreateToken(location, TokenType.Literal, str);
+        CreateToken(loc, TokenType.Literal, str);
     }
 
-    private void CreateDenaryNumberToken(SourceLocation location, char initial)
+    private void CreateDenaryNumberToken(
+        SourceLocation loc,
+        char c)
     {
         var sb = new StringBuilder();
-        sb.Append(initial);
+        sb.Append(c);
 
         bool hasDecimal = false;
 
-        while (TryPeek(out char peek) && IsInnerDigit(peek))
+        while (TryPeek(out char peek)
+               && IsInnerDigit(peek))
         {
             Advance();
             
@@ -325,7 +334,7 @@ public class Tokenizer : IDisposable
 
             if (hasDecimal)
             {
-                throw new ParserException(location,
+                throw new ParserException(loc,
                     "Number contained multiple decimal places.");
             }
 
@@ -336,18 +345,11 @@ public class Tokenizer : IDisposable
 
         if (!double.TryParse(str, out double value))
         {
-            throw new ParserException(location,
+            throw new ParserException(loc,
                 $"Failed to parse number '{str}'.");
         }
         
-        CreateToken(location, TokenType.Literal, value);
-    }
-
-    private void CreateDotToken(SourceLocation location)
-    {
-        CreateToken(location, TryConsume('.')
-            ? TokenType.Elipse
-            : TokenType.Dot);
+        CreateToken(loc, TokenType.Literal, value);
     }
 
     private void SkipSingleComment()
@@ -359,7 +361,7 @@ public class Tokenizer : IDisposable
         }
     }
     
-    private void SkipMultiComment(SourceLocation location)
+    private void SkipMultiComment(SourceLocation loc)
     {
         char last = '\0';
         
@@ -373,7 +375,7 @@ public class Tokenizer : IDisposable
         // Remove trailing '/'
         if (!Advance())
         {
-            throw new ParserException(location,
+            throw new ParserException(loc,
                 "Multiline comment missing ending delimiter '*/'");
         }
     }

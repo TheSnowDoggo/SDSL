@@ -2,6 +2,6 @@ namespace SDSL.Native;
 
 public static class GlobalEnums
 {
-    public static NativeClass KeyCodeClass { get; } = NativeClass.InheritObject("KeyCode");
-    public static NativeClass ConsoleColorClass { get; } = NativeClass.InheritObject("ConsoleColor");
+    public static NativeClass KeyCodeClass { get; } = NativeClass.CreateCustom("KeyCode", ObjectClass.Class);
+    public static NativeClass ConsoleColorClass { get; } = NativeClass.CreateCustom("ConsoleColor", ObjectClass.Class);
 }

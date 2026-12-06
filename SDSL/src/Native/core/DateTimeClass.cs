@@ -4,7 +4,7 @@ namespace SDSL.Native;
 
 public static class DateTimeClass
 {
-	public static NativeClass Class { get; } = NativeClass.CreatePrimitive("DateTime", VariantType.DateTime);
+	public static NativeClass Class { get; } = new NativeClass("DateTime", VariantType.DateTime, ObjectClass.Class);
 
     [FunctionInfo("year", "month", "day", "hour", "minute", "second", "millisecond", "microsecond")]
     [ConstructorExport("Number", "Number", "Number", "Number", "Number", "Number", "Number", "Number")]

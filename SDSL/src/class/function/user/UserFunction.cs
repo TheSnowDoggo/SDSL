@@ -5,10 +5,8 @@ namespace SDSL;
 
 public class UserFunction
 	: Function
-	, ISourceLocated
 {
 	private readonly Variant[] _defaultValues;
-	private readonly SourceLocation _location;
 	
 	private Statement[] _statements;
 	private int _variableCount;
@@ -22,14 +20,17 @@ public class UserFunction
 		Variant[] defaultValues,
 		SourceLocation location,
 		ArraySegment<Token> tokens)
-	: base(name, parentClass, isStatic, signature)
+	: base(
+		name,
+		parentClass,
+		isStatic,
+		signature,
+		location
+	)
 	{
 		_defaultValues = defaultValues;
-		_location = location;
 		_tokens = tokens;
 	}
-
-	public SourceLocation Location => _location;
 
 	public ArraySegment<Token> Tokens => _tokens;
 	

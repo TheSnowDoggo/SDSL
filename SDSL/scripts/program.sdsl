@@ -1,136 +1,47 @@
 class Program {
-    static var names = [
-        "Applejack",
-        "Rainbow Dash",
-        "Twilight Sparkle",
-        "Rarity",
-        "Fluttershy",
-        "Pinkie Pie",
-        "Spike",
-        "Celestia",
-        "Luna",
-        "Cadance"
-    ];
-
     static func main() {
-        printl(to_enum_map(typeof(Animals)));
-    }
+        var name_generator := new NameGenerator('C:\\Users\\redst\\RiderProjects\\SDXP\SDSL\\scripts\\names');
 
-    static func to_enum_map(enum_type: Type) -> Map {
-        var names := enum_type.get_constant_value("Names");
-        var values := enum_type.get_constant_value("Values");
-
-        if not names or not values {
-            return {};
+        for i in range(10) {
+            printl(name_generator.generate_name());
         }
-
-        var map := {};
-
-        for i in range(names.size) {
-            map[names[i]] = values[i];
-        }
-
-        return map;
-    }
-
-    static func worker_demo() {
-        var worker := new Worker("Luna", 3);
-
-        worker.deposit(10);
-
-        if worker.withdraw(4) {
-            printl("Stole some money!");
-        } else {
-            printl("Too broke :(");
-        }
-
-        printl(worker);
-    }
-
-    static func fib_array(n: Number) -> Array {
-        if n < 0 {
-            return [];
-        }
-
-        if n == 1 {
-            return [1];
-        }
-
-        var array := new Array(n);
-
-        array[0] = 1;
-        array[1] = 1;
-        
-        for i in range(2, n) {
-            array[i] = array[i - 1] + array[i - 2];
-        }
-
-        return array;
-    }
-
-    static func factorial(n: Number) -> Number {
-        assert(n > 0, "n must be >= 0");
-
-        if n <= 1 {
-            return 1;
-        }
-
-        var product := n;
-
-        for x in range(2, n) {
-            product *= x;
-        }
-
-        return product;
     }
 }
 
-class Person {
-    var name: String;
+class NameGenerator {
+    var names: PackedStringArray;
+    var first_names: PackedStringArray;
+    var middle_names: PackedStringArray;
 
-    new(name: String) {
-        self.name = name;
+    var random: Random = new Random();
+
+    new(path: String) {
+        names        = File.read_lines(path + '/names.txt');
+        first_names  = File.read_lines(path + '/first-names.txt');
+        middle_names = File.read_lines(path + '/middle-names.txt');
     }
 
-    func to_string() {
-        return String.format("Person(name: '{}')", name);
-    }
-}
-
-class Worker : Person {
-    var money: Number;
-
-    new(name: String, money: Number)
-        : base(name) {
-        self.money = money;
-    }
-
-    func withdraw(amount: Number) -> Bool {
-        assert(amount >= 0, "Cannot withdraw negative money.");
-
-        if (money < amount) {
-            return false;
-        }
-
-        money -= amount;
-
-        return true;
-    }
-
-    func deposit(amount: Number) {
-        assert(amount >= 0, "Cannot deposit negative money.");
-
-        money += amount;
-    }
-    
-    func to_string() {
-        return String.format("Worker(name: '{}', money: ${:0.00})", name, money);
+    func generate_name() -> Name {
+        return new Name(
+            first_names[random.nexti(first_names.size)],
+            middle_names[random.nexti(middle_names.size)],
+            names[random.nexti(names.size)]
+        );
     }
 }
 
-enum Animals {
-    Fish,
-    Cat,
-    Bird,
-    Pony
+class Name {
+    var first : String;
+    var middle: String;
+    var last  : String;
+
+    new(first: String, middle: String, last: String) {
+        self.first  = first;
+        self.middle = middle;
+        self.last   = last;
+    }
+
+    func to_string() -> String {
+        return String.format('{} {} {}', first, middle, last);
+    }
 }

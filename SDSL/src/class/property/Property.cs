@@ -3,11 +3,13 @@
 namespace SDSL;
 
 public abstract class Property
+	: ISourceLocated
 {
 	private readonly string _name;
 	private readonly VariantClass _parentClass;
 	private readonly bool _isStatic;
 	private readonly string _prototypeValueClass;
+	private readonly SourceLocation _location;
 	
 	private VariantClass _valueClass;
 
@@ -15,12 +17,14 @@ public abstract class Property
 		string name,
 		VariantClass parentClass,
 		bool isStatic,
-		string prototypeValueClass)
+		string prototypeValueClass,
+		SourceLocation location)
 	{
 		_name = name;
 		_parentClass = parentClass;
 		_isStatic = isStatic;
 		_prototypeValueClass = prototypeValueClass;
+		_location = location;
 	}
 
 	public string Name => _name;
@@ -34,6 +38,8 @@ public abstract class Property
 	
 	// The name of the value class to be resolved later
 	public string PrototypeValueClass => _prototypeValueClass;
+
+	public SourceLocation Location => _location;
 	
 	public string FullName => $"{_parentClass.Name}.{Name}";
 	

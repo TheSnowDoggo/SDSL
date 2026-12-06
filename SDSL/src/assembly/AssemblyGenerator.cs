@@ -52,7 +52,7 @@ public class AssemblyGenerator
 
 		var parser = new FunctionParser(_assembly, function);
 		
-		parser.DefineArguments();
+		parser.DefineParameters();
 
 		ArraySegment<Token> baseCallTokens = constructor.BaseCallTokens;
 

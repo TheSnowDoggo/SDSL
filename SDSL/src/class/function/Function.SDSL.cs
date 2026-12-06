@@ -1,8 +1,10 @@
+using SDSL.Native;
+
 namespace SDSL;
 
 public partial class Function
 {
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Function");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Function", ObjectClass.Class);
 
     public override VariantClass TypeClass => Class;
     

@@ -9,17 +9,12 @@ public class NativeMap
 {
     private readonly Dictionary<Variant, Variant> _values;
 
-    public NativeMap()
-    {
-        _values = [];
-    }
-
     public NativeMap(Dictionary<Variant, Variant> values)
     {
         _values = values;
     }
     
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Map");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Map", ObjectClass.Class);
 
     public override VariantClass TypeClass => Class;
 
@@ -34,66 +29,39 @@ public class NativeMap
     }
 
     [ConstructorExport]
-    public static Variant _new()
-    {
-        return new NativeMap();
-    }
+    public static Variant __new() => new NativeMap([]);
 
     [FunctionInfo("key")]
     [FunctionExport("Any", Name = "get[]")]
-    public Variant _get(Variant[] args)
-    {
-        return _values[args[0]];
-    }
+    public Variant _get(Variant[] args) => _values[args[0]];
 
     [FunctionInfo("key", "value")]
     [FunctionExport("Any", "Any", Name = "set[]")]
-    public void _set(Variant[] args)
-    {
-        _values[args[0]] = args[1];
-    }
+    public void _set(Variant[] args) => _values[args[0]] = args[1];
 
     [FunctionInfo("key", "value")]
     [FunctionExport("Any", "Any")]
-    public Variant insert(Variant[] args)
-    {
-        return _values.TryAdd(args[0], args[1]);
-    }
+    public Variant insert(Variant[] args) => _values.TryAdd(args[0], args[1]);
 
     [FunctionInfo("key", "default_value")]
     [FunctionExport("Any", "Any")]
-    public Variant get(Variant[] args)
-    {
-        return _values.GetValueOrDefault(args[0], args[1]);
-    }
+    public Variant get(Variant[] args) => _values.GetValueOrDefault(args[0], args[1]);
 
     [FunctionInfo("key")]
     [FunctionExport("Any")]
-    public Variant erase(Variant[] args)
-    {
-        return _values.Remove(args[0]);
-    }
+    public Variant erase(Variant[] args) => _values.Remove(args[0]);
 
     [FunctionInfo("key")]
     [FunctionExport("Any")]
-    public Variant has(Variant[] args)
-    {
-        return _values.ContainsKey(args[0]);
-    }
+    public Variant has(Variant[] args) => _values.ContainsKey(args[0]);
 
     [FunctionExport]
-    public void clear()
-    {
-        _values.Clear();
-    }
+    public void clear() => _values.Clear();
     
     [FunctionExport]
-    public Variant to_string()
-    {
-        return ToString();
-    }
+    public Variant to_string() => ToStringVolatile();
     
-    public override string ToString()
+    public override string ToStringVolatile()
     {
         if (_values.Count == 0)
         {
@@ -118,16 +86,7 @@ public class NativeMap
         return sb.ToString();
     }
 
-    public IEnumerator<Variant> GetEnumerator()
-    {
-        foreach (var kvp in _values)
-        {
-            yield return kvp.Key;
-        }
-    }
+    public IEnumerator<Variant> GetEnumerator() => _values.Keys.GetEnumerator();
 
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

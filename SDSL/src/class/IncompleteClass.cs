@@ -6,9 +6,8 @@ public sealed class IncompleteClass
 	public const string ImplicitName = "<implicit>";
 	
 	private IncompleteClass()
-	{
-		Name = ImplicitName;
-	}
+		: base(ImplicitName, VariantType.Nil)
+	{ }
 
 	public static IncompleteClass Implicit { get; } = new IncompleteClass();
 
@@ -18,4 +17,6 @@ public sealed class IncompleteClass
 	public override IReadOnlyList<Function> LocalFunctions => null;
 	public override IReadOnlyList<Property> LocalProperties => null;
 	public override IReadOnlyList<Constant> LocalConstants => null;
+	
+	public override bool IsNative => true;
 }

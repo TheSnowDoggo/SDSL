@@ -4,14 +4,7 @@ namespace SDSL.Native;
 
 public static class GlobalClass
 {
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Global");
-    
-    [FunctionInfo("value")]
-    [FunctionExport("Any")]
-    public static Variant type_of(Variant[] args)
-    {
-        return args[0].Class.ToString();
-    }
+    public static NativeClass Class { get; } = NativeClass.CreateStatic("Global");
     
     [FunctionInfo("start", "end", "step")]
     [FunctionExport("Number", "Number", "Number", MinArgs = 1)]
@@ -27,10 +20,9 @@ public static class GlobalClass
     [FunctionExport("Bool", "String", MinArgs = 1)]
     public static void assert(Variant[] args)
     {
+        // Condition is true, do nothing.
         if (args[0].AsBool())
-        {
             return;
-        }
         
         string msg = args.Length >= 2 ? args[1].AsString() : "Condition was false.";
             
@@ -290,7 +282,7 @@ public static class GlobalClass
         
         ConsoleKeyInfo cki = Console.ReadKey(intercept);
 
-        return new NativeMap()
+        return new NativeMap([])
         {
             { "key", (double)cki.Key },
             { "char", cki.KeyChar.ToString() },

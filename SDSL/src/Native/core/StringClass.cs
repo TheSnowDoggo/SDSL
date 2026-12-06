@@ -5,7 +5,7 @@ namespace SDSL.Native;
 
 public static class StringClass
 {
-	public static NativeClass Class { get; } = NativeClass.CreatePrimitive("String", VariantType.String);
+	public static NativeClass Class { get; } = new NativeClass("String", VariantType.String, ObjectClass.Class);
 	
     [FunctionInfo("value")]
     [ConstructorExport("Any")]

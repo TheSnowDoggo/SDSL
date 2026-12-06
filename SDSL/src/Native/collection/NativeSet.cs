@@ -9,17 +9,12 @@ public class NativeSet
 {
     private readonly HashSet<Variant> _values;
 
-    public NativeSet()
-    {
-        _values = [];
-    }
-    
     public NativeSet(HashSet<Variant> values)
     {
         _values = values;
     }
     
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Set");
+    public static NativeClass Class { get; } = NativeClass.CreateCustom("Set", ObjectClass.Class);
 
     public override VariantClass TypeClass => Class;
     
@@ -35,31 +30,31 @@ public class NativeSet
 
     [FunctionInfo("collection")]
     [ConstructorExport("Any", MinArgs = 0)]
-    public static Variant _new(Variant[] args)
+    public static Variant __new(Variant[] args)
     {
         if (args.Length == 0)
         {
-            return new NativeSet();
+            return new NativeSet([]);
         }
         
         Variant collection = args[0];
 
         switch (collection.VariantType)
         {
-        case VariantType.String:
-            return _new_from_string(collection.AsString());
-        case VariantType.Object:
-            if (collection.AsVariantObject() is not IEnumerable<Variant> enumerable)
-            {
-                throw new ArgumentException($"Expected object to be enumerable, got {collection.Class}.");
-            }
-            
-            return new NativeSet([..enumerable]);
-        default:
-            throw new ArgumentException($"Expected value of type String or Object, got {collection.VariantType}.");
+            case VariantType.String:
+                return _new_string(collection.AsString());
+            case VariantType.Object:
+                if (collection.AsVariantObject() is not IEnumerable<Variant> enumerable)
+                {
+                    throw new ArgumentException($"Expected object to be enumerable, got {collection.Class}.");
+                }
+                
+                return new NativeSet([..enumerable]);
+            default:
+                throw new ArgumentException($"Expected value of type String or Object, got {collection.VariantType}.");
         }
 
-        static NativeSet _new_from_string(string s)
+        static NativeSet _new_string(string s)
         {
             var hashSet = new HashSet<Variant>(s.Length);
 
@@ -74,30 +69,18 @@ public class NativeSet
     
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant add(Variant[] args)
-    {
-        return _values.Add(args[0]);
-    }
+    public Variant insert(Variant[] args) => _values.Add(args[0]);
     
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant remove(Variant[] args)
-    {
-        return _values.Remove(args[0]);
-    }
+    public Variant erase(Variant[] args) => _values.Remove(args[0]);
 
     [FunctionInfo("value")]
     [FunctionExport("Any")]
-    public Variant has(Variant[] args)
-    {
-        return _values.Contains(args[0]);
-    }
+    public Variant has(Variant[] args) => _values.Contains(args[0]);
 
     [FunctionExport]
-    public void clear()
-    {
-        _values.Clear();
-    }
+    public void clear() => _values.Clear();
 
     [FunctionExport]
     public Variant to_array()
@@ -105,9 +88,7 @@ public class NativeSet
         var items = new List<Variant>(_values.Count);
 
         foreach (Variant item in _values)
-        {
             items.Add(item);
-        }
         
         return new NativeArray(items);
     }
@@ -115,10 +96,10 @@ public class NativeSet
     [FunctionExport]
     public Variant to_string()
     {
-        return ToString();
+        return ToStringVolatile();
     }
 
-    public override string ToString()
+    public override string ToStringVolatile()
     {
         if (_values.Count == 0)
         {
@@ -141,13 +122,7 @@ public class NativeSet
         return sb.ToString();
     }
 
-    public IEnumerator<Variant> GetEnumerator()
-    {
-        return _values.GetEnumerator();
-    }
+    public IEnumerator<Variant> GetEnumerator() => _values.GetEnumerator();
 
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

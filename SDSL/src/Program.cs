@@ -31,7 +31,7 @@ internal static class Program
 
 	private static void Run(string[] args)
 	{
-		var assembly = new VariantAssembly();
+		var assembly = new VariantAssembly(SandboxFlags.All);
 
 		NativeClassFactory.GenenerateNativeClasses(assembly);
 		

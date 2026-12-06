@@ -1,6 +1,6 @@
 namespace SDSL;
 
-public class SourceLocation
+public readonly struct SourceLocation
 {
     public SourceLocation(
         string file,
@@ -14,8 +14,8 @@ public class SourceLocation
     
     public SourceLocation(string file)
     {
-        File = file;
-        Line = -1;
+        File   = file;
+        Line   = -1;
         Column = -1;
     }
 
@@ -28,7 +28,7 @@ public class SourceLocation
 
     public override string ToString()
     {
-        if (this == Native)
+        if (Line == -1 && Column == -1)
         {
             return "<Native>";
         }

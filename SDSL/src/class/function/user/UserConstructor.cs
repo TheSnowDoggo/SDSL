@@ -2,7 +2,8 @@
 
 namespace SDSL;
 
-public class UserConstructor : Function
+public class UserConstructor
+	: Function
 {
 	private readonly UserClass _userClass;
 	private readonly UserFunction _userFunction;
@@ -10,14 +11,20 @@ public class UserConstructor : Function
 	public UserConstructor(
 		UserClass userClass,
 		UserFunction userFunction)
-	: base("new", userClass, true, userFunction?.Signature ?? FunctionSignature.Empty)
+	: base(
+		"new",
+		userClass,
+		true,
+		userFunction?.Signature ?? FunctionSignature.Empty,
+		userFunction?.Location ?? SourceLocation.Invalid
+	)
 	{
 		_userClass = userClass;
 		_userFunction = userFunction;
 	}
 
 	public UserFunction UserFunction => _userFunction;
-	
+
 	public ArraySegment<Token> BaseCallTokens { get; set; }
 	public Expression[] BaseCallArgumentList { get; set; } = [];
 	

@@ -2,16 +2,39 @@
 
 public static class MathClass
 {
-    public static NativeClass Class { get; } = NativeClass.InheritObject("Math");
+    public static NativeClass Class { get; } = NativeClass.CreateStatic("Math");
    
     [ConstantExport] public const double PI  = Math.PI;
     [ConstantExport] public const double E   = Math.E;
     [ConstantExport] public const double Tau = Math.Tau;
 
-    [FunctionExport("Number", "Number")]
+    [FunctionExport("Number")]
+    public static Variant floor(Variant[] args) => Math.Floor((double)args[0]);
+
+    [FunctionExport("Number")]
+    public static Variant ceil(Variant[] args) => Math.Ceiling((double)args[0]);
+
+    [FunctionExport("Number")]
+    public static Variant truncate(Variant[] args) => Math.Truncate((double)args[0]);
+
+    [FunctionExport("Number", 2, MinArgs = 1)]
+    public static Variant round(Variant[] args) => args.Length switch
+    {
+        1 => Math.Round((double)args[0]),
+        2 => Math.Round((double)args[0], (int)args[1]),
+        _ => throw new ArgumentException($"Expected 1 or 2 arguments, got {args.Length}."),
+    };
+
+    [FunctionExport("Number")]
+    public static Variant abs(Variant[] args) => Math.Abs((double)args[0]);
+
+    [FunctionExport("Number")]
+    public static Variant sign(Variant[] args) => Math.Sign((double)args[0]);
+    
+    [FunctionExport("Number", 2)]
     public static Variant fmod(Variant[] args)
     {
-        return _fmod(args[0].AsInt32(), args[1].AsInt32());
+        return _fmod((int)args[0], (int)args[1]);
         
         static double _fmod(int x, int y)
         {
@@ -23,218 +46,108 @@ public static class MathClass
     [FunctionExport("Number")]
     public static Variant factorial(Variant[] args)
     {
-        return _factorial(args[0].AsInt32());
-
+        return _factorial((int)args[0]);
+        
         static double _factorial(int n)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(n);
-
+            
             double product = 1;
-
             for (int i = 2; i <= n; i++)
-            {
                 product *= i;
-            }
-
+            
             return product;
         }
     }
-
-    [FunctionExport("Number")]
-    public static Variant floor(Variant[] args)
-    {
-        return Math.Floor(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant ceil(Variant[] args)
-    {
-        return Math.Ceiling(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant truncate(Variant[] args)
-    {
-        return Math.Truncate(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number", "Number", MinArgs = 1)]
-    public static Variant round(Variant[] args) => args.Length switch
-    {
-        1 => Math.Round(args[0].AsDouble()),
-        2 => Math.Round(args[0].AsDouble(), (int)args[1].AsDouble()),
-        _ => throw new ArgumentException($"Expected 1 or 2 arguments, got {args.Length}.")
-    };
-
-    [FunctionExport("Number")]
-    public static Variant abs(Variant[] args)
-    {
-        return Math.Abs(args[0].AsDouble());
-    }
     
     [FunctionExport("Number")]
-    public static Variant deg_to_rad(Variant[] args)
-    {
-        return double.DegreesToRadians(args[0].AsDouble());
-    }
+    public static Variant sin(Variant[] args) => Math.Sin((double)args[0]);
     
     [FunctionExport("Number")]
-    public static Variant rad_to_deg(Variant[] args)
-    {
-        return double.RadiansToDegrees(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number", "Number", MinArgs = 1)]
-    public static Variant log(Variant[] args) => args.Length switch
-    {
-        1 => Math.Log(args[0].AsDouble()),
-        2 => Math.Log(args[0].AsDouble(), args[1].AsDouble()),
-        _ => throw new ArgumentException($"Expected 1 or 2 arguments, got {args.Length}.")
-    };
+    public static Variant cos(Variant[] args) => Math.Cos((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant log2(Variant[] args)
-    {
-        return Math.Log2(args[0].AsDouble());
-    }
+    public static Variant tan(Variant[] args) => Math.Tan((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant log10(Variant[] args)
-    {
-        return Math.Log10(args[0].AsDouble());
-    }
+    public static Variant asin(Variant[] args) => Math.Asin((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant sin(Variant[] args)
-    {
-        return Math.Sin(args[0].AsDouble());
-    }
+    public static Variant acos(Variant[] args) => Math.Acos((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant cos(Variant[] args)
-    {
-        return Math.Cos(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant tan(Variant[] args)
-    {
-        return Math.Tan(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant asin(Variant[] args)
-    {
-        return Math.Asin(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant acos(Variant[] args)
-    {
-        return Math.Acos(args[0].AsDouble());
-    }
-
-    [FunctionExport("Number")]
-    public static Variant atan(Variant[] args)
-    {
-        return Math.Atan(args[0].AsDouble());
-    }
+    public static Variant atan(Variant[] args) => Math.Atan((double)args[0]);
     
     [FunctionExport("Number")]
-    public static Variant sinh(Variant[] args)
-    {
-        return Math.Sinh(args[0].AsDouble());
-    }
+    public static Variant sinh(Variant[] args) => Math.Sinh((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant cosh(Variant[] args)
-    {
-        return Math.Cosh(args[0].AsDouble());
-    }
+    public static Variant cosh(Variant[] args) => Math.Cosh((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant tanh(Variant[] args)
-    {
-        return Math.Tanh(args[0].AsDouble());
-    }
+    public static Variant tanh(Variant[] args) => Math.Tanh((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant asinh(Variant[] args)
-    {
-        return Math.Asinh(args[0].AsDouble());
-    }
+    public static Variant asinh(Variant[] args) =>  Math.Asinh((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant acosh(Variant[] args)
-    {
-        return Math.Acosh(args[0].AsDouble());
-    }
+    public static Variant acosh(Variant[] args) => Math.Acosh((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant atanh(Variant[] args)
-    {
-        return Math.Atanh(args[0].AsDouble());
-    }
+    public static Variant atanh(Variant[] args) => Math.Atanh((double)args[0]);
+    
+    [FunctionExport("Number")]
+    public static Variant deg_to_rad(Variant[] args) => double.DegreesToRadians((double)args[0]);
+    
+    [FunctionExport("Number")]
+    public static Variant rad_to_deg(Variant[] args) => double.RadiansToDegrees((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant sqrt(Variant[] args)
-    {
-        return Math.Sqrt(args[0].AsDouble());
-    }
+    public static Variant sqrt(Variant[] args) => Math.Sqrt((double)args[0]);
 
     [FunctionExport("Number")]
-    public static Variant cbrt(Variant[] args)
-    {
-        return Math.Cbrt(args[0].AsDouble());
-    }
+    public static Variant cbrt(Variant[] args) => Math.Cbrt((double)args[0]);
     
     [FunctionInfo("x", "n")]
     [FunctionExport("Number", 2)]
-    public static Variant root(Variant[] args)
-    {
-        return double.RootN(args[0].AsDouble(), args[1].AsInt32());
-    }
+    public static Variant root(Variant[] args) => double.RootN((double)args[0], (int)args[1]);
 
     [FunctionExport("Number", 2)]
-    public static Variant pow(Variant[] args)
-    {
-        return Math.Pow(args[0].AsDouble(), args[1].AsDouble());
-    }
+    public static Variant pow(Variant[] args) => Math.Pow((double)args[0], (double)args[1]);
 
     [FunctionExport("Number")]
-    public static Variant exp(Variant[] args)
+    public static Variant exp(Variant[] args) => Math.Exp((double)args[0]);
+    
+    [FunctionExport("Number", "Number", MinArgs = 1)]
+    public static Variant log(Variant[] args) => args.Length switch
     {
-        return Math.Exp(args[0].AsDouble());
-    }
+        1 => Math.Log((double)args[0]),
+        2 => Math.Log((double)args[0], (double)args[1]),
+        _ => throw new ArgumentException($"Expected 1 or 2 arguments, got {args.Length}.")
+    };
+
+    [FunctionExport("Number")]
+    public static Variant log2(Variant[] args) => Math.Log2((double)args[0]);
+
+    [FunctionExport("Number")]
+    public static Variant log10(Variant[] args) => Math.Log10((double)args[0]);
 
     [FunctionExport("Number", 2)]
-    public static Variant min(Variant[] args)
-    {
-        return  Math.Min(args[0].AsDouble(), args[1].AsDouble());
-    }
+    public static Variant min(Variant[] args) => Math.Min((double)args[0], (double)args[1]);
 
     [FunctionExport("Number", 2)]
-    public static Variant max(Variant[] args)
-    {
-        return Math.Max(args[0].AsDouble(), args[1].AsDouble());
-    }
+    public static Variant max(Variant[] args) => Math.Max((double)args[0], (double)args[1]);
 
     [FunctionExport("Number", 3)]
-    public static Variant clamp(Variant[] args)
-    {
-        return Math.Clamp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
-    }
+    public static Variant clamp(Variant[] args) => Math.Clamp((double)args[0], (double)args[1], (double)args[2]);
     
     [FunctionExport("Number", 3)]
-    public static Variant lerp(Variant[] args)
-    {
-        return double.Lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
-    }
+    public static Variant lerp(Variant[] args) => double.Lerp((double)args[0], (double)args[1], (double)args[2]);
     
     [FunctionExport("Number", 3)]
     public static Variant inverse_lerp(Variant[] args)
     {
-        return _inverse_lerp(args[0].AsDouble(), args[1].AsDouble(), args[2].AsDouble());
+        return _inverse_lerp((double)args[0], (double)args[1], (double)args[2]);
 
         static double _inverse_lerp(double min, double max, double x) => (x - min) / (max - min);
     }

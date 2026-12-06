@@ -12,12 +12,12 @@ public class Token
     
     public Token(
         SourceLocation location,
-        Variant value,
-        TokenType tokenType)
+        TokenType tokenType,
+        Variant value)
     {
         _location = location;
-        _value = value;
         _tokenType = tokenType;
+        _value = value;
     }
 
     public SourceLocation Location => _location;

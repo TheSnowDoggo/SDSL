@@ -2,7 +2,8 @@
 
 public delegate Variant NativeFunctionInvoke(Variant self, Variant[] args);
 
-public class NativeFunction : Function
+public class NativeFunction
+	: Function
 {
 	private readonly NativeFunctionInvoke _invoke;
 	
@@ -12,7 +13,7 @@ public class NativeFunction : Function
 		bool isStatic,
 		FunctionSignature signature,
 		NativeFunctionInvoke invoke)
-	: base(name, parentClass, isStatic, signature)
+	: base(name, parentClass, isStatic, signature, SourceLocation.Native)
 	{
 		_invoke = invoke;
 	}

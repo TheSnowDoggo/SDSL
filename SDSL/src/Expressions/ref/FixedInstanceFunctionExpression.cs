@@ -3,14 +3,10 @@
 public class FixedInstanceFunctionExpression : Expression,
 	IMemberFunctionExpression
 {
-	private readonly Expression _selfExpression;
 	private readonly Function _function;
 	
-	public FixedInstanceFunctionExpression(
-		Expression selfExpression,
-		Function function)
+	public FixedInstanceFunctionExpression(Function function)
 	{
-		_selfExpression = selfExpression;
 		_function = function;
 	}
 	
@@ -21,13 +17,11 @@ public class FixedInstanceFunctionExpression : Expression,
 
 	public FunctionInfo GetFunctionInfo(Variable[] variables)
 	{
-		Variant self = _selfExpression.Evaluate(variables);
-		
-		return new FunctionInfo(self, _function);
+		return new FunctionInfo(variables[0].Value, _function);
 	}
 
 	public override string ToString()
 	{
-		return $"{_selfExpression}.{_function.Name}";
+		return $"self.{_function.Name}";
 	}
 }

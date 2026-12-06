@@ -6,19 +6,19 @@ namespace SDSL.Statements;
 public class ForStatement
     : BlockStatement
 {
-    private readonly int _refLocation;
+    private readonly int _variableLocation;
     private readonly VariantClass _variableClass;
     private readonly Expression _expression;
     
     public ForStatement(
         SourceLocation location,
         Statement[] statements,
-        int refLocation,
+        int variableLocation,
         VariantClass variableClass,
         Expression expression)
     : base(location, statements)
     {
-        _refLocation = refLocation;
+        _variableLocation = variableLocation;
         _variableClass = variableClass;
         _expression = expression;
     }
@@ -37,9 +37,9 @@ public class ForStatement
                 $"Failed to evaluate collection.\n  --> {ex.Message}", ex);
         }
 
-        variables[_refLocation] = new Variable(_variableClass, default);
+        variables[_variableLocation] = new Variable(_variableClass, default);
         
-        ref Variable variable = ref variables[_refLocation];
+        ref Variable variable = ref variables[_variableLocation];
 
         foreach (Variant value in GetEnumerable(collection))
         {
@@ -74,7 +74,7 @@ public class ForStatement
     public override void Append(StringBuilder sb, int level)
     {
         sb.Append("for Local_");
-        sb.Append(_refLocation);
+        sb.Append(_variableLocation);
 
         if (_variableClass != null)
         {

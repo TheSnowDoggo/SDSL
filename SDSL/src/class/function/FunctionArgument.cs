@@ -7,18 +7,23 @@ public class FunctionArgument
 	private readonly string _name;
 	private readonly string _prototypeClass;
 
+	private readonly SourceLocation _sourceLocation;
+	
 	private VariantClass _valueClass;
 	
 	public FunctionArgument(
 		string name,
-		string prototypeClass)
+		string prototypeClass,
+		SourceLocation sourceLocation)
 	{
 		_name = name;
 		_prototypeClass = prototypeClass;
+		_sourceLocation = sourceLocation;
 	}
 
 	public string Name => _name;
 	public string PrototypeClass => _prototypeClass;
+	public SourceLocation SourceLocation => _sourceLocation;
 
 	public VariantClass ValueClass => _valueClass;
 

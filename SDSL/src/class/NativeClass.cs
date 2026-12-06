@@ -9,9 +9,8 @@ public class NativeClass
 		string name,
 		VariantType variantType,
 		VariantClass baseClass)
+	: base(name, variantType)
 	{
-		Name = name;
-		VariantType = variantType;
 		BaseClass = baseClass;
 	}
 
@@ -21,26 +20,34 @@ public class NativeClass
 	public override IReadOnlyList<Function> LocalFunctions => LocalNativeFunctions;
 	public override IReadOnlyList<Property> LocalProperties => LocalNativeProperties;
 	public override IReadOnlyList<Constant> LocalConstants => LocalNativeConstants;
-	
+
+	public override bool IsNative => true;
+
 	public NativeFunction NativeConstructor { get; set; }
 	
-	public List<NativeProperty> LocalNativeProperties { get; set; } = [];
-	public List<NativeFunction> LocalNativeFunctions { get; set; } = [];
-	public List<Constant> LocalNativeConstants { get; set; } = [];
+	public List<NativeProperty> LocalNativeProperties { get; } = [];
+	public List<NativeFunction> LocalNativeFunctions { get; } = [];
+	public List<Constant> LocalNativeConstants { get; } = [];
 	
-	public static NativeClass CreatePrimitive(string name, VariantType variantType)
+	public static NativeClass CreateCustom(
+		string name,
+		NativeClass baseClass,
+		SandboxFlags requiredFlags = SandboxFlags.None)
 	{
-		return new NativeClass(name, variantType, Native.ObjectClass.Class);
+		return new NativeClass(name, VariantType.Object, baseClass)
+		{
+			RequiredFlags = requiredFlags,
+		};
 	}
-	
-	public static NativeClass InheritObject(string name)
+
+	public static NativeClass CreateStatic(
+		string name,
+		SandboxFlags requiredFlags = SandboxFlags.None)
 	{
-		return new NativeClass(name, VariantType.Object, Native.ObjectClass.Class);
-	}
-	
-	public static NativeClass InheritCustom(string name, NativeClass baseClass)
-	{
-		return new NativeClass(name, VariantType.Object, baseClass);
+		return new NativeClass(name, VariantType.Nil, null)
+		{
+			RequiredFlags = requiredFlags,
+		};
 	}
 
 	public void SetAssembly(VariantAssembly assembly)

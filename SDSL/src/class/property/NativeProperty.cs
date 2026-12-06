@@ -18,12 +18,18 @@ public class NativeProperty
 		bool isStatic,
 		Getter getter,
 		[AllowNull] Setter setter)
-	: base(name, parentClass, isStatic, prototypeValueClass)
+	: base(
+		name,
+		parentClass,
+		isStatic,
+		prototypeValueClass,
+		SourceLocation.Native
+	)
 	{
 		_getter = getter;
 		_setter = setter;
 	}
-	
+
 	protected override Variant _Get(Variant self)
 	{
 		return _getter(self);

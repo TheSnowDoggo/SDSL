@@ -7,8 +7,6 @@ public class PackedNumberArray
 	: VariantObject
 	, IReadOnlyCollection<Variant>
 {
-	public const string ClassName = "PackedNumberArray";
-	
 	private readonly double[] _array;
 
 	public PackedNumberArray(double[] array)
@@ -16,12 +14,7 @@ public class PackedNumberArray
 		_array = array;
 	}
 	
-	public PackedNumberArray(int length)
-	{
-		_array = new double[length];
-	}
-
-	public static NativeClass Class { get; } = NativeClass.InheritObject(ClassName);
+	public static NativeClass Class { get; } = NativeClass.CreateCustom("PackedNumberArray", ObjectClass.Class);
 
 	public override VariantClass TypeClass => Class;
 
@@ -31,10 +24,10 @@ public class PackedNumberArray
 	public Variant size => _array.Length;
 
 	[FunctionInfo("size")]
-	[ConstructorExport("Number", ReturnType = ClassName)]
-	public static Variant _new(Variant[] args)
+	[ConstructorExport("Number", ReturnType = "PackedNumberArray")]
+	public static Variant __new(Variant[] args)
 	{
-		return new PackedNumberArray(args[0].AsInt32());
+		return new PackedNumberArray(new double[(int)args[0]]);
 	}
 
 	[FunctionExport("Number", MaxArgs = -1)]
@@ -44,34 +37,25 @@ public class PackedNumberArray
 
 		for (int i = 0; i < arr.Length; i++)
 		{
-			arr[i] = args[i].AsDouble();
+			arr[i] = (double)args[i];
 		}
 
 		return new PackedNumberArray(arr);
 	}
 	
 	[FunctionExport("Number", ReturnType = "Number", Name = "get[]")]
-	public Variant _get(Variant[] args)
-	{
-		return _array[args[0].AsInt32()];
-	}
+	public Variant _get(Variant[] args) => _array[(int)args[0]];
 	
 	[FunctionExport("Number", "Number", Name = "set[]")]
-	public Variant _set(Variant[] args)
-	{
-		return _array[args[0].AsInt32()] = args[1].AsDouble();
-	}
+	public Variant _set(Variant[] args) => _array[(int)args[0]] = (double)args[1];
 
 	[FunctionExport(ReturnType = "Array")]
-	public Variant to_array()
-	{
-		return NativeArray.FromList(_array, static v => v);
-	}
+	public Variant to_array() => NativeArray.FromList(_array, static v => v);
 
-	public override string ToStringVolatile()
-	{
-		return $"[ {string.Join(", ", _array)} ]";
-	}
+	[FunctionExport]
+	public Variant to_string() => ToStringVolatile();
+
+	public override string ToStringVolatile() => $"[ {string.Join(", ", _array)} ]";
 
 	public IEnumerator<Variant> GetEnumerator()
 	{
@@ -81,8 +65,5 @@ public class PackedNumberArray
 		}
 	}
 
-	IEnumerator IEnumerable.GetEnumerator()
-	{
-		return GetEnumerator();
-	}
+	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
