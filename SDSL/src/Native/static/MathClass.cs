@@ -4,9 +4,9 @@ public static class MathClass
 {
     public static NativeClass Class { get; } = NativeClass.CreateStatic("Math");
    
-    [ConstantExport] public const double PI  = Math.PI;
-    [ConstantExport] public const double E   = Math.E;
-    [ConstantExport] public const double Tau = Math.Tau;
+    [ConstantExport] public const double pi  = Math.PI;
+    [ConstantExport] public const double e   = Math.E;
+    [ConstantExport] public const double tau = Math.Tau;
 
     [FunctionExport("Number")]
     public static Variant floor(Variant[] args) => Math.Floor((double)args[0]);
@@ -77,6 +77,9 @@ public static class MathClass
 
     [FunctionExport("Number")]
     public static Variant atan(Variant[] args) => Math.Atan((double)args[0]);
+    
+    [FunctionExport("Number", 2)]
+    public static Variant atan2(Variant[] args) => Math.Atan2((double)args[0], (double)args[1]);
     
     [FunctionExport("Number")]
     public static Variant sinh(Variant[] args) => Math.Sinh((double)args[0]);

@@ -1,0 +1,47 @@
+class Program {
+    static func main() {
+        var name_generator := new NameGenerator('C:\\Users\\redst\\RiderProjects\\SDXP\SDSL\\scripts\\names');
+
+        for i in range(10) {
+            printl(name_generator.generate_name());
+        }
+    }
+}
+
+class NameGenerator {
+    var names: PackedStringArray;
+    var first_names: PackedStringArray;
+    var middle_names: PackedStringArray;
+
+    var random: Random = new Random();
+
+    new(path: String) {
+        names        = File.read_lines(path + '/names.txt');
+        first_names  = File.read_lines(path + '/first-names.txt');
+        middle_names = File.read_lines(path + '/middle-names.txt');
+    }
+
+    func generate_name() -> Name {
+        return new Name(
+            first_names[random.nexti(first_names.size)],
+            middle_names[random.nexti(middle_names.size)],
+            names[random.nexti(names.size)]
+        );
+    }
+}
+
+class Name {
+    var first : String;
+    var middle: String;
+    var last  : String;
+
+    new(first: String, middle: String, last: String) {
+        self.first  = first;
+        self.middle = middle;
+        self.last   = last;
+    }
+
+    func to_string() -> String {
+        return String.format('{} {} {}', first, middle, last);
+    }
+}

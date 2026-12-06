@@ -4,15 +4,15 @@ public static class NumberClass
 {
 	public static NativeClass Class { get; } = new NativeClass("Number", VariantType.Number, ObjectClass.Class);
 
-	[ConstantExport] public const double PInf    = double.PositiveInfinity;
-	[ConstantExport] public const double NInf    = double.NegativeInfinity;
-	[ConstantExport] public const double Epsilon = double.Epsilon;
-	[ConstantExport] public const double Max     = double.MaxValue;
-	[ConstantExport] public const double Min     = double.MinValue;
-	[ConstantExport] public const double NaN     = double.NaN;
-	[ConstantExport] public const double PI      = Math.PI;
-	[ConstantExport] public const double E       = Math.E;
-	[ConstantExport] public const double Tau     = Math.Tau;
+	[ConstantExport] public const double pinf    = double.PositiveInfinity;
+	[ConstantExport] public const double ninf    = double.NegativeInfinity;
+	[ConstantExport] public const double epsilon = double.Epsilon;
+	[ConstantExport] public const double max     = double.MaxValue;
+	[ConstantExport] public const double min     = double.MinValue;
+	[ConstantExport] public const double nan     = double.NaN;
+	[ConstantExport] public const double pi      = Math.PI;
+	[ConstantExport] public const double e       = Math.E;
+	[ConstantExport] public const double tau     = Math.Tau;
 
 	[FunctionInfo("value")]
 	[FunctionExport("Any")]

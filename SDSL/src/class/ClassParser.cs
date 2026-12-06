@@ -196,10 +196,33 @@ public class ClassParser
 	{
 		// Consume var
 		Token head = _stream.Read();
-		
-		string name = _stream.ConsumeIdentifer();
 
-		RegisterMemberName(name);
+		var names = new List<string>();
+
+		while (true)
+		{
+			string name = _stream.ConsumeIdentifer();
+
+			RegisterMemberName(name);
+			
+			names.Add(name);
+
+			Token next = _stream.Peek();
+
+			// End at field type, expression or delimiter
+			if (next.TokenType is TokenType.Colon or TokenType.Assign or TokenType.Semicolon)
+			{
+				break;
+			}
+			
+			if (next.TokenType != TokenType.Comma)
+			{
+				throw new ParserException(_stream, $"Expected comma seperating names, got {next}.");
+			}
+			
+			// Consume comma
+			_stream.Advance();
+		}
 
 		string pValueClass = _stream.TryConsume(TokenType.Colon)
 			? _stream.ConsumeIdentifer()
@@ -211,11 +234,14 @@ public class ClassParser
 
 		ConsumeTerminator();
 
-		UserProperty property = isStatic
-			? new UserStaticProperty(name, _class, pValueClass, head.Location, tokens)
-			: new UserInstanceProperty(name, _class, pValueClass, head.Location, tokens);
+		foreach (string name in names)
+		{
+			UserProperty property = isStatic
+				? new UserStaticProperty(name, _class, pValueClass, head.Location, tokens)
+				: new UserInstanceProperty(name, _class, pValueClass, head.Location, tokens);
 		
-		_class.LocalUserProperties.Add(property);
+			_class.LocalUserProperties.Add(property);
+		}
 	}
 	
 	private void ParseFunction(bool isStatic, bool isOperator)
@@ -256,12 +282,30 @@ public class ClassParser
 	{
 		// Consume const
 		Token head = _stream.Read();
-		
-		string name = _stream.ConsumeIdentifer();
 
-		RegisterMemberName(name);
+		var names = new List<string>();
 
-		_stream.Consume(TokenType.Assign);
+		while (true)
+		{
+			string name = _stream.ConsumeIdentifer();
+
+			RegisterMemberName(name);
+			
+			names.Add(name);
+
+			// Consume always
+			Token next = _stream.Read();
+
+			if (next.TokenType == TokenType.Assign)
+			{
+				break;
+			}
+
+			if (next.TokenType != TokenType.Comma)
+			{
+				throw new ParserException(_stream, $"Expected comma seperating names, got {next}.");
+			}
+		}
 
 		Expression expression = new ExpressionParser(_assembly, _class, null, 
 			ExpressionParsingMode.Statement, _stream).Parse();
@@ -271,7 +315,7 @@ public class ClassParser
 		if (!expression.IsConstantExpression())
 		{
 			throw new ParserException(head,
-				$"Class {_class} : Constant {name} had non-constant expression {expression}.");
+				$"Class {_class} : Constant(s) {string.Join(", ", names)} had non-constant expression {expression}.");
 		}
 
 		Variant value;
@@ -283,12 +327,19 @@ public class ClassParser
 		catch (Exception ex)
 		{
 			throw new RuntimeException(head, 
-				$"Class {_class} : Failed to initialize constant {name}.\n  --> {ex.Message}", ex);
+				$"Class {_class} : Failed to initialize Constant(s) {string.Join(", ", names)}.\n  --> {ex.Message}", ex);
 		}
 
-		Constant constant = new Constant(name, _class, value);
+		foreach (string name in names)
+		{
+			var constant = new Constant(
+				name,
+				_class,
+				value
+			);
 		
-		_class.LocalUserConstants.Add(constant);
+			_class.LocalUserConstants.Add(constant);
+		}
 	}
 	
 	private void ParseConstructor()

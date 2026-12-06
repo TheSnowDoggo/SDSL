@@ -19,6 +19,9 @@ public class PackedNumberArray
 	public override VariantClass TypeClass => Class;
 
 	public int Count => _array.Length;
+
+	[PropertyExport("PackedNumberArray")]
+	public static Variant empty { get; } = new PackedNumberArray([]);
 	
 	[PropertyExport("Number")]
 	public Variant size => _array.Length;

@@ -22,6 +22,9 @@ public class PackedStringArray
 	
 	public int Count => _array.Length;
 	
+	[PropertyExport("PackedStringArray")]
+	public static Variant empty { get; } = new PackedStringArray([]);
+	
 	[PropertyExport("Number")]
 	public Variant size => _array.Length;
 
