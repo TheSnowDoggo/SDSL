@@ -13,7 +13,7 @@ public class NativeRandom
     public static NativeClass Class { get; } = NativeClass.CreateCustom("Random", ObjectClass.Class);
     
     [PropertyExport]
-    public static Variant Shared { get; } = new NativeRandom(Random.Shared);
+    public static Variant shared { get; } = new NativeRandom(Random.Shared);
 
     public override VariantClass TypeClass => Class;
 

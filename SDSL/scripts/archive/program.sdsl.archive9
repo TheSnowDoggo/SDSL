@@ -1,0 +1,96 @@
+class Program {
+    static func main() {
+        # this language is totally better than javascript
+
+        var deck := new Deck();
+
+        deck.add_standard();
+        deck.shuffle();
+
+        for i in range(5) {
+            printl(deck.draw());
+        }
+    }
+}
+
+enum Suit {
+    Hearts,
+    Clubs,
+    Spades,
+    Diamonds
+}
+
+enum Rank {
+    R2,
+    R3,
+    R4,
+    R5,
+    R6,
+    R7,
+    R8,
+    R9,
+    R10,
+    J,
+    Q,
+    K,
+    A
+}
+
+class Card {
+    static var rank_names: PackedStringArray = PackedStringArray.create(
+        "Two"  ,
+        "Three",
+        "Four" ,
+        "Five" ,
+        "Six"  ,
+        "Seven",
+        "Eight",
+        "Nine" ,
+        "Ten"  ,
+        "Jack" ,
+        "Queen",
+        "King" ,
+        "Ace"
+    );
+
+    var suit, rank: Number;
+
+    new(suit: Number, rank: Number) {
+        self.suit = suit;
+        self.rank = rank;
+    }
+
+    func to_string() -> String {
+        return String.format("{} of {}", rank_names[rank], Suit.Names[suit]);
+    }
+}
+
+class Deck {
+    var cards: Array = [];
+
+    func add_standard() {
+        for suit in range(4) {
+            for rank in range(13) {
+                cards.push_back(new Card(suit, rank));
+            }
+        }
+    }
+
+    func draw() -> Card {
+        return cards.pop_back();
+    }
+
+    func shuffle() {
+        var rand := Random.shared;
+
+        var size := cards.size;
+
+        for i in range(size) {
+            var index := rand.nexti(size);
+
+            var temp := cards[i];
+            cards[i] = cards[index];
+            cards[index] = temp;
+        }
+    }
+}

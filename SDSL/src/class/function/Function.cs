@@ -40,7 +40,9 @@ public abstract partial class Function
 
 	public string FullName => $"{LocalClass.Name}.{_name}";
 	
-	public Variant MemberInvoke(Variant self, params Variant[] args)
+	public Variant MemberInvoke(
+		Variant self,
+		params Variant[] args)
 	{
 		if (_isStatic)
 		{
@@ -57,7 +59,8 @@ public abstract partial class Function
 		return _Invoke(self, args);
 	}
 	
-	public Variant StaticInvoke(params Variant[] args)
+	public Variant StaticInvoke(
+		params Variant[] args)
 	{
 		if (!_isStatic)
 		{

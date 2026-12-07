@@ -4,12 +4,15 @@ public sealed class IncompleteClass
 	: VariantClass
 {
 	public const string ImplicitName = "<implicit>";
+	public const string VoidName = "void";
 	
-	private IncompleteClass()
-		: base(ImplicitName, VariantType.Nil)
+	private IncompleteClass(string name)
+		: base(name, VariantType.Nil)
 	{ }
 
-	public static IncompleteClass Implicit { get; } = new IncompleteClass();
+	public static IncompleteClass Implicit { get; } = new IncompleteClass(ImplicitName);
+	
+	public static IncompleteClass Void { get; } = new IncompleteClass(VoidName);
 
 	public override VariantAssembly Assembly => null;
 	public override Function Constructor => null;
