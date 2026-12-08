@@ -403,7 +403,9 @@ public class FunctionParser
 		Token classToken = _stream.Consume(TokenType.Identifier);
 		string className = classToken.Value.AsString();
 
-		return _assembly.UserGetClass(classToken.Location, className);
+		return className is VariantClass.Any
+			? null
+			: _assembly.UserGetClass(classToken.Location, className);
 	}
 
 	private Statement[] ParseStatementBlock(bool openScope = true)
