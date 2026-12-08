@@ -170,6 +170,15 @@ public class NativeArray
     public Variant has(Variant[] args) => _values.Contains(args[0]);
 
     [FunctionExport]
+    public void empty()
+    {
+        for (int i = 0; i < _values.Count; i++)
+        {
+            _values[i] = default;
+        }
+    }
+    
+    [FunctionExport]
     public void clear() => _values.Clear();
 
     [FunctionExport]

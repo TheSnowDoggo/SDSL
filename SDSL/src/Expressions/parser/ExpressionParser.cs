@@ -5,52 +5,72 @@ namespace SDSL.Expressions;
 
 public class ExpressionParser
 {
-	private readonly VariantAssembly _assembly;
-	private readonly VariantClass _class;
-	private readonly FunctionParser _functionParser;
-	
-	private readonly ExpressionParsingMode _parsingMode;
-
-	private readonly TokenStream _stream;
-	
 	private readonly Stack<Token> _operatorStack = [];
-    private readonly Stack<Expression> _expressionStack = [];
-
-    private int _bracketDepth;
+	private readonly Stack<Expression> _expressionStack = [];
+	
+	private readonly VariantAssembly _assembly;
     
-    public ExpressionParser(
-	    VariantAssembly assembly,
-	    VariantClass variantClass,
-	    [AllowNull] FunctionParser functionParser,
-	    ExpressionParsingMode parsingMode,
-	    TokenStream stream)
+    private VariantClass _class;
+    private FunctionParser _functionParser;
+    private TokenStream _stream;
+
+    private ExpressionParsingMode _parsingMode;
+    
+    private int _bracketDepth;
+    private int _startPosition;
+    
+    public ExpressionParser(VariantAssembly assembly)
     {
 	    _assembly = assembly;
+    }
+
+    public void SetClassContext(
+	    VariantClass variantClass,
+	    [AllowNull] FunctionParser functionParser = null)
+    {
 	    _class = variantClass;
 	    _functionParser = functionParser;
-	    _parsingMode = parsingMode;
+    }
+
+    public void SetStreamContext(
+	    TokenStream stream)
+    {
 	    _stream = stream;
     }
 
-    public Expression Parse()
+    public void ClearContext()
     {
-	    _operatorStack.Clear();
-	    _expressionStack.Clear();
+	    _class = null;
+	    _functionParser = null;
+	    _stream = null;
+    }
 
-	    _bracketDepth = 0;
+    public Expression Parse(ExpressionParsingMode parsingMode)
+    {
+	    _parsingMode = parsingMode;
+
+	    _startPosition = _stream.Position;
 
 	    ParseExpressions();
+	    
+	    int count = _expressionStack.Count;
 
-	    switch (_expressionStack.Count)
+	    if (count == 0)
 	    {
-		    case 0:
-			    throw new ParserException(_stream, "Expression was empty.");
-		    case 1:
-			    return _expressionStack.Pop();
-		    default:
-			    throw new ParserException(_stream,
-				    $"Expression stack contained multiple items: [{string.Join(", ", _expressionStack)}]");
+		    throw new ParserException(_stream, "Expression was empty.");
 	    }
+
+	    if (count > 1)
+	    {
+		    throw new ParserException(_stream,
+			    $"Expression stack contained multiple items: [{string.Join(", ", _expressionStack)}]");
+	    }
+	    
+	    _operatorStack.Clear();
+	    
+	    _bracketDepth = 0;
+
+	    return _expressionStack.Pop();
     }
 
     public Expression[] ParseFullArgumentList()
@@ -218,11 +238,6 @@ public class ExpressionParser
         }
     }
 
-    private ExpressionParser CreateSubParser(ExpressionParsingMode parsingMode)
-    {
-        return new ExpressionParser(_assembly, _class, _functionParser, parsingMode, _stream);
-    }
-
     private Expression[] GetParsedArgumentList(TokenType closeType, bool allowTrailingComma = false)
     {
         if (_stream.TryConsume(closeType))
@@ -230,13 +245,16 @@ public class ExpressionParser
             return [];
         }
 
-        ExpressionParser parser = CreateSubParser(ExpressionParsingMode.Argument);
-
+        var subParser = new ExpressionParser(_assembly);
+        
+		subParser.SetClassContext(_class, _functionParser);
+		subParser.SetStreamContext(_stream);
+        
         var arguments = new List<Expression>();
         
         while (!_stream.EndOfStream)
         {
-            arguments.Add(parser.Parse());
+            arguments.Add(subParser.Parse(ExpressionParsingMode.Argument));
 
             if (_stream.Peek().TokenType == closeType)
             {
@@ -476,25 +494,27 @@ public class ExpressionParser
 
     private void ParseConstructor()
     {
-	    Token classToken = _stream.Consume(TokenType.Identifier);
-        string className = classToken.Value.AsString();
+	    Token classNameToken = _stream.Consume(TokenType.Identifier);
+        string className = classNameToken.Value.AsString();
 
-        VariantClass variantClass = _assembly.UserGetClass(classToken.Location, className);
+        VariantClass variantClass = _assembly.UserGetClass(classNameToken.Location, className);
 
         if (variantClass.Constructor == null)
         {
-	        throw new ParserException(classToken,
+	        throw new ParserException(classNameToken,
 		        $"Failed to create constructor call : Class {className} is not a constructable type.");
         }
 
         _stream.Consume(TokenType.OpenParen);
 
-        Expression[] argumentExpressions = GetParsedArgumentList(TokenType.CloseParen);
+        Expression[] argumentList = GetParsedArgumentList(TokenType.CloseParen);
+
+        var expression = new ConstructorExpression(
+	        variantClass,
+	        argumentList
+        );
         
-        PushExpression(new ConstructorExpression(
-            variantClass,
-            argumentExpressions
-        ));
+        PushExpression(expression);
     }
 
     private void ParseOpenSquare(Token token)
@@ -514,14 +534,16 @@ public class ExpressionParser
     {
         FlushPrecedence(GlobalMaps.MaxPrecedence);
         
-        PopUnary(token, out Expression instanceExpression);
+        PopUnary(token, out Expression selfExpression);
         
-        Expression[] argumentExpressions = GetParsedArgumentList(TokenType.CloseSquare);
+        Expression[] argumentList = GetParsedArgumentList(TokenType.CloseSquare);
+
+        var expression = new IndexerExpression(
+	        argumentList,
+	        selfExpression
+        );
         
-        PushExpression(new IndexerExpression(
-            argumentExpressions,
-            instanceExpression
-        ));
+        PushExpression(expression);
     }
 
     private void ParseArrayExpression()
@@ -538,20 +560,23 @@ public class ExpressionParser
             return [];
         }
 
-        ExpressionParser parser = CreateSubParser(ExpressionParsingMode.Argument);
+        var subParser = new ExpressionParser(_assembly);
+        
+        subParser.SetClassContext(_class, _functionParser);
+        subParser.SetStreamContext(_stream);
 
-        var items = new Dictionary<Expression, Expression>();
+        var itemMap = new Dictionary<Expression, Expression>();
         
         while (!_stream.EndOfStream)
         {
-            Expression key = parser.Parse();
+            Expression key = subParser.Parse(ExpressionParsingMode.Argument);
             
             _stream.Consume(TokenType.Colon);
             
-            Expression value = parser.Parse();
+            Expression value = subParser.Parse(ExpressionParsingMode.Argument);
             
             // this should not fail as each expression is unique
-            items.Add(key, value);
+            itemMap.Add(key, value);
 
             if (_stream.Peek().TokenType == TokenType.CloseBrace)
             {
@@ -569,7 +594,7 @@ public class ExpressionParser
 
         _stream.Consume(TokenType.CloseBrace);
 
-        return items;
+        return itemMap;
     }
 
     private void ParseMapExpression()
@@ -583,16 +608,14 @@ public class ExpressionParser
     {
 	    if (_functionParser == null || _functionParser.Function.IsStatic)
 	    {
-		    throw new ParserException(_stream,
-			    "Cannot call base function in static context.");
+		    throw new ParserException(_stream, "Cannot call base function in static context.");
 	    }
 
 	    VariantClass baseClass = _class.BaseClass;
 	    
 	    if (baseClass == null)
 	    {
-		    throw new ParserException(_stream,
-			    "Cannot call base function as class has no base class.");
+		    throw new ParserException(_stream, "Cannot call base function as class has no base class.");
 	    }
 	    
 	    FlushPrecedence(GlobalMaps.MaxPrecedence);
@@ -617,11 +640,13 @@ public class ExpressionParser
 	    _stream.Consume(TokenType.OpenParen);
 
 	    Expression[] argumentList = GetParsedArgumentList(TokenType.CloseParen);
-	    
-	    PushExpression(new MemberInvokeExpression(
+
+	    var expression = new MemberInvokeExpression(
 		    new FixedInstanceFunctionExpression(function),
 		    argumentList
-		));
+	    );
+	    
+	    PushExpression(expression);
     }
 
     private void ParseTypeofExpression()
@@ -636,7 +661,7 @@ public class ExpressionParser
 		);
 
 	    _stream.Consume(TokenType.CloseParen);
-	    
+
 	    PushExpression(new ValueExpression(variantClass));
     }
     
@@ -660,7 +685,9 @@ public class ExpressionParser
             case TokenType.And:
             case TokenType.Xor:
             case TokenType.Or:
-                ParseArithmeticExpression(token);
+	            PopBinary(token, out Expression x, out Expression y);
+	            
+	            PushExpression(new ArithmeticExpression(token.TokenType, x, y));
                 break;
             // Compound Arithmetic
             case TokenType.PowerAssign:
@@ -676,7 +703,15 @@ public class ExpressionParser
             case TokenType.AndAssign:
             case TokenType.XorAssign:
             case TokenType.OrAssign:
-                ParseCompoundArithmeticExpression(token);
+	            PopBinary(token, out x, out y);
+
+	            if (!x.GetType().IsAssignableTo(typeof(AssignableExpression)))
+	            {
+		            throw new ParserException(token,
+			            $"Compound operator {token.TokenType} expected left-hand side to be assignable, got {x}.");
+	            }
+        
+	            PushExpression(new CompoundArithmeticExpression(token.TokenType, (AssignableExpression)x, y));
                 break;
             // Comparison
             case TokenType.LessThan:
@@ -685,23 +720,39 @@ public class ExpressionParser
             case TokenType.GreaterThanOrEqual:
             case TokenType.Equal:
             case TokenType.NotEqual:
-                ParseComparisonExpression(token);
+	            PopBinary(token, out x, out y);
+        
+	            PushExpression(new ComparisonExpression(token.TokenType, x, y));
                 break;
             // Unary
             case TokenType.Minus:
             case TokenType.Plus:
             case TokenType.Not:
-                ParseUnaryExpression(token);
+	            PopUnary(token, out x);
+        
+	            PushExpression(new UnaryExpression(token.TokenType, x));
                 break;
             // Other
             case TokenType.Assign:
-                ParseAssignExpression(token);
+	            PopBinary(token, out x, out y);
+
+	            if (!x.GetType().IsAssignableTo(typeof(AssignableExpression)))
+	            {
+		            throw new ParserException(token,
+			            $"Assignment expected left-hand side to be assignable, got {x}.");
+	            }
+
+	            PushExpression(new AssignExpression((AssignableExpression)x, y));
                 break;
             case TokenType.ConditionalAnd:
-                ParseConditionalAndExpression(token);
+	            PopBinary(token, out x, out y);
+
+	            PushExpression(new ConditionalAndExpression(x, y));
                 break;
             case TokenType.ConditionalOr:
-                ParseConditionalOrExpression(token);
+	            PopBinary(token, out x, out y);
+
+	            PushExpression(new ConditionalOrExpression(x, y));
                 break;
             default:
                 throw new ParserException(token,
@@ -734,68 +785,7 @@ public class ExpressionParser
         }
         
         right = _expressionStack.Pop();
-        left = _expressionStack.Pop();
-    }
-
-    private void ParseArithmeticExpression(Token token)
-    {
-        PopBinary(token, out Expression left, out Expression right);
-            
-        PushExpression(new ArithmeticExpression(token.TokenType, left, right));
-    }
-    
-    private void ParseCompoundArithmeticExpression(Token token)
-    {
-        PopBinary(token, out Expression left, out Expression right);
-
-        if (left is not AssignableExpression assignable)
-        {
-            throw new ParserException(token,
-                $"Compound operator {token.TokenType} expected left-hand side to be assignable, got {left}.");
-        }
-        
-        PushExpression(new CompoundArithmeticExpression(token.TokenType, assignable, right));
-    }
-    
-    private void ParseComparisonExpression(Token token)
-    {
-        PopBinary(token, out Expression left, out Expression right);
-        
-        PushExpression(new ComparisonExpression(token.TokenType, left, right));
-    }
-    
-    private void ParseUnaryExpression(Token token)
-    {
-        PopUnary(token, out Expression operand);
-        
-        PushExpression(new UnaryExpression(token.TokenType, operand));
-    }
-
-    private void ParseAssignExpression(Token token)
-    {
-        PopBinary(token, out Expression left, out Expression right);
-
-        if (left is not AssignableExpression assignable)
-        {
-            throw new ParserException(token,
-                $"Assignment expected left-hand side to be assignable, got {left}.");
-        }
-
-        PushExpression(new AssignExpression(assignable, right));
-    }
-    
-    private void ParseConditionalAndExpression(Token token)
-    {
-	    PopBinary(token, out Expression left, out Expression right);
-
-	    PushExpression(new ConditionalAndExpression(left, right));
-    }
-    
-    private void ParseConditionalOrExpression(Token token)
-    {
-	    PopBinary(token, out Expression left, out Expression right);
-
-	    PushExpression(new ConditionalOrExpression(left, right));
+        left  = _expressionStack.Pop();
     }
 
     private void PushExpression(Expression expression)
@@ -813,7 +803,7 @@ public class ExpressionParser
     {
 	    // Try convert to an associated unary operator (such as for subtract/minus)
 	    if (GlobalMaps.UnaryMap.TryGetValue(token.TokenType, out TokenType unaryType)
-	        && (_stream.Position == 0 || !IsOperand(_stream[_stream.Position - 2])))
+	        && (_stream.Position - 1 == _startPosition || !IsOperand(_stream[_stream.Position - 2])))
 	    {
 		    token.TokenType = unaryType;
 	    }

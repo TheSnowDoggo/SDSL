@@ -8,33 +8,45 @@ public class FunctionParser
 {
 	public const string SelfParameter = "self";
 	
-	private readonly VariantAssembly _assembly;
-	private readonly TokenStream _stream;
-
-	private readonly UserFunction _function;
-	private readonly VariableAllocator _allocator;
+	private readonly VariableAllocator _allocator = new VariableAllocator();
 	
-	public FunctionParser(
-		VariantAssembly assembly,
-		UserFunction function)
+	private readonly VariantAssembly _assembly;
+	private readonly ExpressionParser _expressionParser;
+	
+	private UserFunction _function;
+	private TokenStream _stream;
+	
+	public FunctionParser(VariantAssembly assembly)
 	{
 		_assembly = assembly;
-		_function = function;
-		
-		_stream = new TokenStream(function.Tokens);
-
-		_allocator = new VariableAllocator(_stream);
+		_expressionParser = new ExpressionParser(assembly);
 	}
-
-	public UserFunction Function => _function;
 
 	public VariableAllocator Allocator => _allocator;
 
-	public void Parse()
+	public UserFunction Function => _function;
+	
+	public void Parse(UserFunction function)
 	{
+		SetFunction(function);
+		
 		DefineParameters();
 
 		ParseStatements();
+
+		ClearContext();
+	}
+	
+	public void SetFunction(UserFunction function)
+	{
+		_function = function;
+		
+		_stream = new TokenStream(function.TokenBody);
+		
+		_expressionParser.SetClassContext(function.ParentClass, this);
+		_expressionParser.SetStreamContext(_stream);
+		
+		_allocator.SetStreamContext(_stream);
 	}
 	
 	public void DefineParameters()
@@ -56,14 +68,25 @@ public class FunctionParser
 
 	public void ParseStatements()
 	{
-		var statements = new List<Statement>();
+		List<Statement> statementList = [];
         
 		while (!_stream.EndOfStream)
 		{
-			statements.Add(ParseStatement());
+			statementList.Add(ParseStatement());
 		}
 
-		_function.SetupStatements(statements.ToArray(), _allocator.VariableCount);
+		Statement[] statmentBlock = statementList.ToArray();
+
+		_function.SetupStatements(statmentBlock, _allocator.VariableLength);
+	}
+
+	public void ClearContext()
+	{
+		_expressionParser.ClearContext();
+		_allocator.ClearContext();
+
+		_function = null;
+		_stream   = null;
 	}
 
 	private Statement ParseStatement()
@@ -99,9 +122,9 @@ public class FunctionParser
 	private DefineStatement ParseDefineStatement()
 	{
 		// Consume var
-		Token head = _stream.Read();
+		Token varToken = _stream.Read();
 
-		string name = _stream.ConsumeIdentifer();
+		string variableName = _stream.ConsumeIdentifer();
 		
 		VariantClass variantClass;
 		Expression expression;
@@ -109,43 +132,50 @@ public class FunctionParser
 		if (_stream.TryConsume(TokenType.TypeAssign))
 		{
 			variantClass = IncompleteClass.Implicit;
-			expression = ParseExpression(ExpressionParsingMode.Statement);
+			expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
 		}
 		else
 		{
 			variantClass = ParseTypeAnnotation();
 
-			expression = _stream.TryConsume(TokenType.Assign)
-				? ParseExpression(ExpressionParsingMode.Statement)
-				: new ValueExpression(VariantClass.GetDefaultValue(variantClass));
+			if (_stream.TryConsume(TokenType.Assign))
+			{
+				expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
+			}
+			else
+			{
+				expression = new ValueExpression(VariantClass.GetDefaultValue(variantClass));
+			}
 		}
 
 		// define variable after parsing expression to avoid self reference
 		
-		int refLocation = _allocator.DefineVariable(name);
+		int variableIndex = _allocator.DefineVariable(variableName);
 		
 		ConsumeTerminator();
 
 		return new DefineStatement(
-			head.Location,
-			refLocation,
-			name,
-			variantClass,
+			varToken.Location,
+			new VariableInfo(
+				variableName,
+				variantClass,
+				variableIndex
+			),
 			expression
 		);
 	}
 	
 	private ExpressionStatement ParseExpressionStatement()
 	{
-		// Do not consume
-		Token head = _stream.Peek();
+		// Do not consume, part of expression
+		Token firstToken = _stream.Peek();
 
-		Expression expression = ParseExpression(ExpressionParsingMode.Statement);
+		Expression expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
 		
 		ConsumeTerminator();
 
 		return new ExpressionStatement(
-			head.Location,
+			firstToken.Location,
 			expression
 		);
 	}
@@ -153,19 +183,19 @@ public class FunctionParser
 	private ReturnStatement ParseReturnStatement()
 	{
 		// Consume return
-		Token head = _stream.Read();
+		Token returnToken = _stream.Read();
 
 		if (_stream.TryConsume(TokenType.Semicolon))
 		{
-			return new ReturnStatement(head.Location, ValueExpression.Nil);
+			return new ReturnStatement(returnToken.Location, ValueExpression.Nil);
 		}
-		
-		Expression expression = ParseExpression(ExpressionParsingMode.Statement);
+
+		Expression expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
 
 		ConsumeTerminator();
 
 		return new ReturnStatement(
-			head.Location,
+			returnToken.Location,
 			expression
 		);
 	}
@@ -173,37 +203,42 @@ public class FunctionParser
 	private BlockStatement ParseBlockStatement()
 	{
 		// Do not consume {
-		Token head = _stream.Peek();
+		Token openBraceToken = _stream.Peek();
 
-		Statement[] statements = ParseStatementBlock();
+		Statement[] statementBlock = ParseStatementBlock();
 
 		return new BlockStatement(
-			head.Location,
-			statements
+			openBraceToken.Location,
+			statementBlock
 		);
 	}
 
 	private IfStatement ParseIfStatement()
     {
         // Consume if
-        Token head = _stream.Read();
+        Token ifToken = _stream.Read();
 
-        Expression condition = ParseExpression(ExpressionParsingMode.Condition);
+        Expression condition = _expressionParser.Parse(ExpressionParsingMode.Condition);
 
-        Statement[] statements = ParseStatementBlock();
+        Statement[] statementBlock = ParseStatementBlock();
 
         BlockStatement elseBlock = null;
 
         if (_stream.TryConsume(TokenType.Else))
         {
-	        elseBlock = _stream.Peek().TokenType == TokenType.If
-		        ? ParseIfStatement()
-		        : ParseBlockStatement();
+	        if (_stream.Peek().TokenType == TokenType.If)
+	        {
+		        elseBlock = ParseIfStatement();
+	        }
+	        else
+	        {
+		        elseBlock = ParseBlockStatement();
+	        }
         }
 
         return new IfStatement(
-            head.Location,
-            statements,
+            ifToken.Location,
+            statementBlock,
             condition,
             elseBlock
         );
@@ -212,27 +247,28 @@ public class FunctionParser
     private WhileStatement ParseWhileStatement()
     {
         // Consume while
-        Token head = _stream.Read();
+        Token whileToken = _stream.Read();
         
-        Expression condition = ParseExpression(ExpressionParsingMode.Condition);
+        Expression condition = _expressionParser.Parse(ExpressionParsingMode.Condition);
         
-        Statement[] statements = ParseStatementBlock();
+        Statement[] statementBlock = ParseStatementBlock();
 
         return new WhileStatement(
-            head.Location,
-            statements,
+            whileToken.Location,
+            statementBlock,
             condition
         );
     }
 
-    private ControlStatement ParseControlStatement(ReturnValue returnValue)
+    private ControlStatement ParseControlStatement(
+	    ReturnValue returnValue)
     {
-        Token head = _stream.Read();
+        Token controlToken = _stream.Read();
 
         ConsumeTerminator();
 
         return new ControlStatement(
-            head.Location,
+            controlToken.Location,
             returnValue
         );
     }
@@ -240,33 +276,56 @@ public class FunctionParser
     private ForStatement ParseForStatement()
     {
         // Consume for
-        Token head = _stream.Read();
+        Token forToken = _stream.Read();
 
-        string identifier = _stream.ConsumeIdentifer();
+        string variableName = _stream.ConsumeIdentifer();
         
         // The identifier exists inside the loop scope
         _allocator.OpenScope();
         
         VariantClass variableClass = ParseTypeAnnotation();
         
-        int variableLocation = _allocator.DefineVariable(identifier);
+        int variableIndex = _allocator.DefineVariable(variableName);
 
         _stream.Consume(TokenType.In);
 
-        Expression expression = ParseExpression(ExpressionParsingMode.Condition);
+        Expression expression = _expressionParser.Parse(ExpressionParsingMode.Condition);
 
-        Statement[] statements = ParseStatementBlock(openScope: false);
+        Statement[] statementBlock = ParseStatementBlock(openScope: false);
 
         return new ForStatement(
-            head.Location,
-            statements,
-            variableLocation,
-            variableClass,
+            forToken.Location,
+            statementBlock,
+            new VariableInfo(
+	            variableName,
+	            variableClass,
+	            variableIndex
+	        ),
             expression
         );
     }
 
-    private List<Variant> ParseSwitchCaseValues()
+    private SwitchStatement ParseSwitchStatement()
+    {
+        // consume switch
+        Token switchToken = _stream.Read();
+
+        Expression expression = _expressionParser.Parse(ExpressionParsingMode.Condition);
+
+        ParseSwitchBlocks(
+	        out FrozenDictionary<Variant, BlockStatement> blocks,
+	        out BlockStatement defaultBlock
+	    );
+
+        return new SwitchStatement(
+            switchToken.Location,
+            expression,
+            blocks,
+            defaultBlock
+        );
+    }
+    
+     private List<Variant> ParseSwitchCaseValues()
     {
         if (_stream.TryConsume(TokenType.Default))
         {
@@ -280,25 +339,23 @@ public class FunctionParser
                 "Switch case must have at least one value.");
         }
 
-        ExpressionParser parser = CreateExpressionParser(ExpressionParsingMode.Argument);
-        
-        var values = new List<Variant>();
+        List<Variant> valueList = [];
 
         while (!_stream.EndOfStream)
         {
-	        Token head = _stream.Peek();
-	        
-            Expression expression = parser.Parse();
+	        Token startToken = _stream.Peek();
+
+	        Expression expression = _expressionParser.Parse(ExpressionParsingMode.Argument);
 
             if (!expression.IsConstantExpression())
             {
-                throw new ParserException(head,
+                throw new ParserException(startToken,
                     "Switch case expression was not evaluatable in a constant context.");
             }
 
             Variant value = expression.Evaluate(null);
             
-            values.Add(value);
+            valueList.Add(value);
             
             // Always end in colon
             _stream.Consume(TokenType.Colon);
@@ -309,48 +366,48 @@ public class FunctionParser
             }
         }
         
-        return values;
+        return valueList;
     }
 
-    private (FrozenDictionary<Variant, BlockStatement>, BlockStatement) ParseSwitchBlocks()
+    private void ParseSwitchBlocks(
+	    out FrozenDictionary<Variant, BlockStatement> statementMap,
+	    out BlockStatement defaultBlock)
     {
+	    defaultBlock = null;
+	    
         _stream.Consume(TokenType.OpenBrace);
-
+        
         if (_stream.TryConsume(TokenType.CloseBrace))
         {
-            return (FrozenDictionary<Variant, BlockStatement>.Empty, null);
+	        statementMap = FrozenDictionary<Variant, BlockStatement>.Empty;
+	        
+            return;
         }
 
         var blocks = new Dictionary<Variant, BlockStatement>();
 
-        BlockStatement defaultBlock = null;
-
         while (!_stream.EndOfStream)
         {
-            List<Variant> values = ParseSwitchCaseValues();
+            List<Variant> valueList = ParseSwitchCaseValues();
 
-            BlockStatement block = ParseBlockStatement();
+            BlockStatement blockStatement = ParseBlockStatement();
 
-            if (values == null)
+            if (valueList == null)
             {
                 if (defaultBlock != null)
                 {
-                    throw new ParserException(block.Location,
-                        "Switch statment contained multiple default blocks.");
+                    throw new ParserException(blockStatement.Location, "Switch statment contained multiple default blocks.");
                 }
 
-                defaultBlock = block;
+                defaultBlock = blockStatement;
             }
             else
             {
-                for (int i = 0; i < values.Count; i++)
+                foreach (Variant value in valueList)
                 {
-                    Variant value = values[i];
-                
-                    if (!blocks.TryAdd(value, block))
+                    if (!blocks.TryAdd(value, blockStatement))
                     {
-                        throw new ParserException(_stream,
-                            $"Switch case had duplicate value {value}.");
+                        throw new ParserException(_stream, $"Switch case had duplicate value {value}.");
                     }
                 }
             }
@@ -363,36 +420,9 @@ public class FunctionParser
 
         _stream.Consume(TokenType.CloseBrace);
 
-        return (blocks.ToFrozenDictionary(), defaultBlock);
-    }
-
-    private SwitchStatement ParseSwitchStatement()
-    {
-        // consume switch
-        Token head = _stream.Read();
-
-        Expression expression = CreateExpressionParser(ExpressionParsingMode.Condition).Parse();
-
-        (FrozenDictionary<Variant, BlockStatement> blocks, BlockStatement defaultBlock) = ParseSwitchBlocks();
-
-        return new SwitchStatement(
-            head.Location,
-            expression,
-            blocks,
-            defaultBlock
-        );
+        statementMap = blocks.ToFrozenDictionary();
     }
     
-    private ExpressionParser CreateExpressionParser(ExpressionParsingMode parsingMode)
-    {
-	    return new ExpressionParser(_assembly, _function.LocalClass, this, parsingMode, _stream);
-    }
-	
-	private Expression ParseExpression(ExpressionParsingMode parsingMode)
-	{
-		return CreateExpressionParser(parsingMode).Parse();
-	}
-	
 	private VariantClass ParseTypeAnnotation()
 	{
 		if (!_stream.TryConsume(TokenType.Colon))

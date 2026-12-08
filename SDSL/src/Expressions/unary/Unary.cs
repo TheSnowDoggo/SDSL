@@ -27,7 +27,7 @@ public static class Unary
             return -a.AsTimeSpan();
         }
 
-        return EvaluateOverload(a, "_minus");
+        return EvaluateOverload(a, "u-");
     }
     
     private static Variant EvaluatePlus(Variant a)
@@ -37,7 +37,7 @@ public static class Unary
             return +a.AsDouble();
         }
 
-        return EvaluateOverload(a, "_plus");
+        return EvaluateOverload(a, "u+");
     }
 
     private static Variant EvaluateOverload(Variant a, string name)

@@ -1,0 +1,78 @@
+# Represents a 2x2 Matrix
+class Mat2 {
+    var x1, y1,
+        x2, y2: Number;
+    
+    new(x1: Number, y1: Number,
+        x2: Number, y2: Number
+    ) {
+        self.x1 = x1; self.y1 = y1;
+        self.x2 = x2; self.y2 = y2;
+    }
+
+    static func zero() -> Mat2 {
+        return new Mat2(
+            0, 0,
+            0, 0
+        );
+    }
+
+    static func identity() -> Mat2 {
+        return new Mat2(
+            1, 0,
+            0, 1
+        );
+    }
+
+    static func rotate(a: Number) -> Mat2 {
+        var c := Math.cos(a);
+        var s := Math.sin(a);
+
+        return new Mat2(
+             c, -s,
+             s,  c
+        );
+    }
+
+    func det() -> Number {
+        return (x1 * y2) - (y1 * x2);
+    }
+
+    func inverse() -> Mat2 {
+        var det := x1 * y2 - y1 * x2;
+
+        assert(det != 0, 'Matrix is singular.');
+
+        var k := 1 / det;
+
+        return new Mat2(
+             y2 * k, -y1 * k,
+            -x2 * k,  x1 * k
+        );
+    }
+
+    func mul_m(m: Mat2) -> Mat2 {
+        return new Mat2(
+            x1 * m.x1 + y1 * m.x2, x1 * m.y1 + y1 * m.y2,
+            x2 * m.x1 + y2 * m.x2, x2 * m.y1 + y2 * m.y2
+        );
+    }
+    
+    func mul_v(v: Vec2) -> Vec2 {
+        return new Vec2(
+            x1 * v.x + y1 * v.y,
+            x2 * v.x + y2 * v.y
+        );
+    }
+
+    func mul_k(k: Number) -> Mat2 {
+        return new Mat2(
+            x1 * k, y1 * k,
+            x2 * k, y2 * k
+        );
+    }
+
+    func to_string() -> String {
+        return String.format('[({}, {}), ({}, {})]', x1, y1, x2, y2);
+    }
+}

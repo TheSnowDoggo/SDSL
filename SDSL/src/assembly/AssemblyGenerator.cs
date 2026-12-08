@@ -4,12 +4,33 @@ namespace SDSL;
 
 public class AssemblyGenerator
 {
+	private readonly struct StaticFieldQueueItem
+	{
+		public readonly UserStaticProperty Property;
+		public readonly Expression Expression;
+		
+		public StaticFieldQueueItem(
+			UserStaticProperty property,
+			Expression expression)
+		{
+			Property = property;
+			Expression = expression;
+		}
+	}
+	
+	private readonly Queue<StaticFieldQueueItem> _staticInitializeQueue = [];
+	
+	private readonly ExpressionParser _expressionParser;
+	private readonly FunctionParser _functionParser;
+	
 	private readonly VariantAssembly _assembly;
-	private readonly Queue<(UserStaticProperty, Expression)> _staticInitializeQueue = [];
 
 	public AssemblyGenerator(VariantAssembly assembly)
 	{
 		_assembly = assembly;
+		
+		_expressionParser = new ExpressionParser(_assembly);
+		_functionParser = new FunctionParser(_assembly);
 	}
 
 	public void GenerateMembers()
@@ -24,13 +45,15 @@ public class AssemblyGenerator
 		}
 
 		InitializeStaticProperties();
+		
+		_expressionParser.ClearContext();
 	}
 
 	private void GenerateFunctions(UserClass userClass)
 	{
 		foreach (UserFunction function in userClass.LocalUserFunctions)
 		{
-			new FunctionParser(_assembly, function).Parse();
+			_functionParser.Parse(function);
 		}
 	}
 
@@ -50,63 +73,74 @@ public class AssemblyGenerator
 			return;
 		}
 
-		var parser = new FunctionParser(_assembly, function);
+		_functionParser.SetFunction(function);
 		
-		parser.DefineParameters();
+		_functionParser.DefineParameters();
 
 		ArraySegment<Token> baseCallTokens = constructor.BaseCallTokens;
 
 		if (baseCallTokens.Count != 0)
 		{
-			constructor.BaseCallArgumentList = new ExpressionParser(_assembly, userClass, parser,
-				ExpressionParsingMode.Statement, new TokenStream(baseCallTokens)).ParseFullArgumentList();
+			_expressionParser.SetClassContext(userClass, _functionParser);
+			_expressionParser.SetStreamContext(new TokenStream(baseCallTokens));
+			
+			constructor.BaseCallArgumentList = _expressionParser.ParseFullArgumentList();
 
 			constructor.BaseCallTokens = ArraySegment<Token>.Empty;
 		}
 		
-		parser.ParseStatements();
+		_functionParser.ParseStatements();
+
+		_functionParser.ClearContext();
 	}
 	
 	private void GenerateProperties(UserClass userClass)
 	{
+		_expressionParser.SetClassContext(userClass);
+		
 		foreach (UserProperty property in userClass.LocalUserProperties)
 		{
-			var userProperty = (UserProperty)property;
-
 			Expression expression = null;
 
-			if (userProperty.Tokens.Count > 0)
+			if (property.Tokens.Count > 0)
 			{
-				expression = new ExpressionParser(_assembly, userClass, null,
-					ExpressionParsingMode.Statement, new TokenStream(userProperty.Tokens)).Parse();
+				_expressionParser.SetStreamContext(new TokenStream(property.Tokens));
+				
+				expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
 			}
 			
 			if (property.IsStatic)
 			{
-				_staticInitializeQueue.Enqueue(((UserStaticProperty)property, expression));
+				_staticInitializeQueue.Enqueue(new StaticFieldQueueItem((UserStaticProperty)property, expression));
 			}
 			else
 			{
-				var instanceProperty = (UserInstanceProperty)property;
-
-				instanceProperty.DefaultExpression = expression;
+				((UserInstanceProperty)property).DefaultExpression = expression;
 			}
+			
+			property.ClearTokenBody();
 		}
 	}
 
 	private void InitializeStaticProperties()
 	{
-		while (_staticInitializeQueue.TryDequeue(out (UserStaticProperty, Expression) result))
+		while (_staticInitializeQueue.TryDequeue(out StaticFieldQueueItem item))
 		{
-			(UserStaticProperty property, Expression expression) = result;
+			UserStaticProperty property = item.Property;
+			Expression expression = item.Expression;
 
 			Variant defaultValue;
 			
 			try
 			{
-				defaultValue = expression != null
-					? expression.Evaluate(null)
-					: VariantClass.GetDefaultValue(property.ValueClass);
+				if (expression != null)
+				{
+					defaultValue = expression.Evaluate(null);
+				}
+				else
+				{
+					defaultValue = VariantClass.GetDefaultValue(property.ValueClass);
+				}
 			}
 			catch (Exception ex)
 			{

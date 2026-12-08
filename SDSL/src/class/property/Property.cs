@@ -8,7 +8,7 @@ public abstract class Property
 	private readonly string _name;
 	private readonly VariantClass _parentClass;
 	private readonly bool _isStatic;
-	private readonly string _prototypeValueClass;
+	private readonly string _valueClassName;
 	private readonly SourceLocation _location;
 	
 	private VariantClass _valueClass;
@@ -17,13 +17,13 @@ public abstract class Property
 		string name,
 		VariantClass parentClass,
 		bool isStatic,
-		string prototypeValueClass,
+		string valueClassName,
 		SourceLocation location)
 	{
 		_name = name;
 		_parentClass = parentClass;
 		_isStatic = isStatic;
-		_prototypeValueClass = prototypeValueClass;
+		_valueClassName = valueClassName;
 		_location = location;
 	}
 
@@ -37,7 +37,7 @@ public abstract class Property
 	public VariantClass ValueClass => _valueClass;
 	
 	// The name of the value class to be resolved later
-	public string PrototypeValueClass => _prototypeValueClass;
+	public string ValueClassName => _valueClassName;
 
 	public SourceLocation Location => _location;
 	

@@ -6,20 +6,17 @@ namespace SDSL.Statements;
 public class ForStatement
     : BlockStatement
 {
-    private readonly int _variableLocation;
-    private readonly VariantClass _variableClass;
+    private readonly VariableInfo _variableInfo;
     private readonly Expression _expression;
     
     public ForStatement(
         SourceLocation location,
-        Statement[] statements,
-        int variableLocation,
-        VariantClass variableClass,
+        Statement[] statementBlock,
+        VariableInfo variableInfo,
         Expression expression)
-    : base(location, statements)
+    : base(location, statementBlock)
     {
-        _variableLocation = variableLocation;
-        _variableClass = variableClass;
+        _variableInfo = variableInfo;
         _expression = expression;
     }
     
@@ -37,23 +34,25 @@ public class ForStatement
                 $"Failed to evaluate collection.\n  --> {ex.Message}", ex);
         }
 
-        variables[_variableLocation] = new Variable(_variableClass, default);
+        VariantClass variableClass = _variableInfo.Class;
+
+        variables[_variableInfo.Index] = new Variable(variableClass, default);
         
-        ref Variable variable = ref variables[_variableLocation];
+        ref Variable variable = ref variables[_variableInfo.Index];
 
         foreach (Variant value in GetEnumerable(collection))
         {
-            if (!value.IsAssignableTo(_variableClass))
+            if (!value.IsAssignableTo(variableClass))
             {
                 throw new RuntimeException(Location,
-                    $"Loop value of type {value.Class} is not assignable to type {_variableClass}.");
+                    $"Loop value of type {value.Class} is not assignable to type {variableClass}.");
             }
             
             variable.Value = value;
             
-            for (int i = 0; i < _statements.Length; i++)
+            for (int i = 0; i < StatementBlock.Length; i++)
             {
-                ReturnValue returnValue = _statements[i].Invoke(variables);
+                ReturnValue returnValue = StatementBlock[i].Invoke(variables);
 
                 switch (returnValue.ReturnValueType)
                 {
@@ -62,7 +61,7 @@ public class ForStatement
                 case ReturnValueType.Break:
                     return ReturnValue.None;
                 case ReturnValueType.Continue:
-                    i = _statements.Length; // skip to end
+                    i = StatementBlock.Length; // skip to end
                     break;
                 }
             }
@@ -73,13 +72,13 @@ public class ForStatement
 
     public override void Append(StringBuilder sb, int level)
     {
-        sb.Append("for Local_");
-        sb.Append(_variableLocation);
+        sb.Append("for ");
+        sb.Append(_variableInfo.Name);
 
-        if (_variableClass != null)
+        if (_variableInfo.Class != null)
         {
             sb.Append(": ");
-            sb.Append(_variableClass);
+            sb.Append(_variableInfo.Class);
         }
 
         sb.Append(" in ");

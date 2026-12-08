@@ -1,56 +1,23 @@
 class Program {
-    static func main(args: PackedStringArray) {
-        var queue = new Queue(5);
-
-        var items := ["fish", "hello", '"hello"', "chicken", "test"];
-
-        for item in items {
-            queue.enqueue(item);
-        }
-
-        for i in range(4) {
-            printl(queue.dequeue());
-        }
-    }
-}
-
-class Queue {
-    var data: Array;
-    var front, count: Number;
-
-    new(size: Number) {
-        assert(Number.is_positive_int(size), "Size was invalid.");
-        
-        data = new Array(size);
+    static func main() {
+        wall_question();
     }
 
-    func enqueue(item: Any) {
-        assert(count < data.size, "Queue is full.");
+    static func wall_question() {
+        var m = 0.5;
+        var e = 1 / 2;
+        var W = new Vec2(1, -1).unit();
+        var U = new Vec2(-4, -2);
 
-        var rear := front + count;
-        
-        if rear >= data.size {
-            rear -= data.size;
-        }
-        
-        data[rear] = item;
+        var I = W.orth().unit();
 
-        count += 1;
-    }
+        var V = W * U.dot(W) + I * e * U.dot(-I);
 
-    func dequeue() -> Any {
-        assert(count > 0, "Queue was empty.");
+        printl(V.round(8).to_ij()); 
 
-        var item: Any = data[front];
+        var ke_i = 0.5 * m * U.length_sq();
+        var ke_f = 0.5 * m * V.length_sq();
 
-        if front >= data.size {
-            front = 0;
-        } else {
-            front += 1;
-        }
-
-        count -= 1;
-
-        return item;
+        printf('Initial KE: {} Final KE: {} Loss: {}', Math.round(ke_i, 8), Math.round(ke_f, 8), Math.round(ke_i - ke_f, 8));
     }
 }

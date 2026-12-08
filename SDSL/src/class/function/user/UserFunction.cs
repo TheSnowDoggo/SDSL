@@ -6,20 +6,20 @@ namespace SDSL;
 public class UserFunction
 	: Function
 {
-	private readonly Variant[] _defaultValues;
+	private readonly Variant[] _defaultValueArray;
 	
-	private Statement[] _statements;
-	private int _variableCount;
-	private ArraySegment<Token> _tokens;
+	private Statement[] _statementBlock;
+	private int _variableLength;
+	private ArraySegment<Token> _tokenBody;
 	
 	public UserFunction(
 		string name,
 		VariantClass parentClass,
 		bool isStatic,
 		FunctionSignature signature,
-		Variant[] defaultValues,
+		Variant[] defaultValueArray,
 		SourceLocation location,
-		ArraySegment<Token> tokens)
+		ArraySegment<Token> tokenBody)
 	: base(
 		name,
 		parentClass,
@@ -28,11 +28,11 @@ public class UserFunction
 		location
 	)
 	{
-		_defaultValues = defaultValues;
-		_tokens = tokens;
+		_defaultValueArray = defaultValueArray;
+		_tokenBody = tokenBody;
 	}
 
-	public ArraySegment<Token> Tokens => _tokens;
+	public ArraySegment<Token> TokenBody => _tokenBody;
 	
 	protected override Variant _Invoke(Variant self, Variant[] args)
 	{
@@ -41,18 +41,18 @@ public class UserFunction
 	
 	public Variable[] InitializeVariables(Variant self, Variant[] callerArgs)
 	{
-		if (_variableCount == 0)
+		if (_variableLength == 0)
 		{
 			return [];
 		}
 		
-		var variables = new Variable[_variableCount];
+		var variables = new Variable[_variableLength];
 		
 		int variableIndex = 0;
 		
 		if (!IsStatic)
 		{
-			variables[variableIndex++] = new Variable(LocalClass, self);
+			variables[variableIndex++] = new Variable(ParentClass, self);
 		}
 
 		FunctionArgument[] arguments = Signature.Arguments;
@@ -68,7 +68,7 @@ public class UserFunction
 
 		for (; i < arguments.Length; i++)
 		{
-			variables[variableIndex++] = new Variable(arguments[i].ValueClass, _defaultValues[defaultValueIndex++]);
+			variables[variableIndex++] = new Variable(arguments[i].ValueClass, _defaultValueArray[defaultValueIndex++]);
 		}
 
 		return variables;
@@ -76,9 +76,9 @@ public class UserFunction
 
 	public Variant UnsafeInvoke(Variable[] variables)
 	{
-		for (int i = 0; i < _statements.Length; i++)
+		for (int i = 0; i < _statementBlock.Length; i++)
 		{
-			Statement statement = _statements[i];
+			Statement statement = _statementBlock[i];
 
 			ReturnValue returnValue = statement.Invoke(variables);
 
@@ -100,7 +100,8 @@ public class UserFunction
 			}
 		}
 		
-		if (Signature.ReturnType == null || Signature.ReturnType == NilClass.Class)
+		if (Signature.ReturnType is null
+		    || Signature.ReturnType == NilClass.Class)
 		{
 			return Variant.Nil;
 		}
@@ -110,11 +111,11 @@ public class UserFunction
 	}
 
 	public void SetupStatements(
-		Statement[] statements,
-		int variableCount)
+		Statement[] statementBlock,
+		int variableLength)
 	{
-		_statements = statements;
-		_variableCount = variableCount;
-		_tokens = ArraySegment<Token>.Empty;
+		_statementBlock = statementBlock;
+		_variableLength = variableLength;
+		_tokenBody = ArraySegment<Token>.Empty;
 	}
 }

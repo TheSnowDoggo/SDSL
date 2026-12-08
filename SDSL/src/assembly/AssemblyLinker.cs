@@ -97,7 +97,7 @@ public class AssemblyLinker
 				userClass.BaseClass = ResolveClass(
 					userClass,
 					userClass.Location,
-					userClass.PrototypeBaseClass
+					userClass.BaseClassName
 				) ?? ObjectClass.Class;
 				
 				// Add to the allocation stack
@@ -159,7 +159,7 @@ public class AssemblyLinker
 
 				var userProperty = (UserInstanceProperty)property;
 
-				userProperty.FieldLocation = instanceFields.Count;
+				userProperty.FieldIndex = instanceFields.Count;
 				
 				instanceFields.Add(userProperty);
 			}
@@ -197,48 +197,54 @@ public class AssemblyLinker
 		{
 			LinkFunction(userClass, function);
 
-			// Function cannot be a entry point
-			if (!(function.IsStatic && function.Name == EntryPointName))
+			if (IsFunctionValidEntryPoint(function))
 			{
-				continue;
+				_assembly.EntryPoint = function;
 			}
-			
-			if (_assembly.EntryPoint != null)
-			{
-				throw new ParserException(function,
-					$"Duplicate entry point {function.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
-			}
-
-			ValidateEntryPoint(function);
-
-			_assembly.EntryPoint = function;
 		}
 	}
 
-	private static void ValidateEntryPoint(UserFunction entryPoint)
+	private bool IsFunctionValidEntryPoint(UserFunction function)
 	{
-		FunctionArgument[] arguments = entryPoint.Signature.Arguments;
-
-		switch (arguments.Length)
+		// Function cannot be a entry point
+		if (!function.IsStatic || function.Name != EntryPointName)
 		{
-			case 0:
-				break;
-			case 1:
-				VariantClass argumentClass = arguments[0].ValueClass;
-				
-				if (!PackedStringArray.Class.IsAssignableTo(argumentClass))
-				{
-					throw new ParserException(entryPoint,
-						$"Entry point argument must be assignable to {PackedStringArray.Class}, got {argumentClass}.");
-				}
-				
-				break;
-			default:
-				throw new ParserException(entryPoint,
-					$"Entry point must contain 0 or 1 arguments, got {arguments.Length}.");
+			return false;
 		}
-	}
+			
+		if (_assembly.EntryPoint != null)
+		{
+			throw new ParserException(function,
+				$"Duplicate entry point {function.FullName} declared, already registered {_assembly.EntryPoint.FullName}.");
+		}
+		
+		FunctionArgument[] arguments = function.Signature.Arguments;
 
+		int count = arguments.Length;
+
+		// Empty arguments is valid
+		if (count == 0)
+		{
+			return true;
+		}
+
+		if (count != 1)
+		{
+			throw new ParserException(function,
+				$"Entry point must contain 0 or 1 arguments, got {count}.");
+		}
+		
+		VariantClass argumentClass = arguments[0].ValueClass;
+					
+		if (!PackedStringArray.Class.IsAssignableTo(argumentClass))
+		{
+			throw new ParserException(function,
+				$"Entry point argument must be assignable to {PackedStringArray.Class}, got {argumentClass}.");
+		}
+
+		return true;
+	}
+	
 	private void LinkFunction(
 		VariantClass parentClass,
 		Function function)
@@ -274,7 +280,7 @@ public class AssemblyLinker
 			VariantClass valueClass = ResolveClass(
 				variantClass,
 				property.Location,
-				property.PrototypeValueClass
+				property.ValueClassName
 			);
 
 			property.SetValueClass(valueClass);

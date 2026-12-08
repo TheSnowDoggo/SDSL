@@ -1,0 +1,90 @@
+class Program {
+    static func main(args: PackedStringArray) {
+        var queue = new Queue(10);
+
+        var items := ["fish", "hello", '"hello"', "chicken", "test"];
+
+        for item in items {
+            queue.enqueue(item);
+        }
+
+        for i in range(4) {
+            printl(queue.dequeue());
+        }
+
+        queue.clear();
+
+        for item in items {
+            queue.enqueue(item);
+        }
+
+        printl(queue.get_items());
+    }
+}
+
+class Queue {
+    var data: Array;
+    var front, rear, count: Number;
+
+    new(size: Number) {
+        assert(Number.is_positive_int(size), "Size was invalid.");
+        
+        data = new Array(size);
+    }
+
+    func enqueue(item: Any) {
+        assert(count < data.size, "Queue is full.");
+
+        data[rear] = item;
+
+        if rear >= data.size {
+            rear = 0;
+        } else {
+            rear += 1;
+        }
+
+        count += 1;
+    }
+
+    func dequeue() -> Any {
+        assert(count > 0, "Queue was empty.");
+
+        var item: Any = data[front];
+
+        if front >= data.size {
+            front = 0;
+        } else {
+            front += 1;
+        }
+
+        count -= 1;
+
+        return item;
+    }
+
+    func clear() {
+        data.empty();
+
+        front = 0;
+        rear  = 0;
+        count = 0;
+    }
+
+    func get_items() -> Array {
+        var items := new Array(count);
+
+        var index := front;
+
+        for i in range(count) {
+            items[i] = data[index];
+
+            if index >= data.size {
+                index = 0;
+            } else {
+                index += 1;
+            }
+        }
+
+        return items;
+    }
+}

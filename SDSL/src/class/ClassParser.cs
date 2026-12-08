@@ -14,6 +14,7 @@ public class ClassParser
 	}
 	
 	private readonly VariantAssembly _assembly;
+	private readonly ExpressionParser _expressionParser;
 	
 	private TokenStream _stream;
 	private UserClass _class;
@@ -21,6 +22,7 @@ public class ClassParser
 	public ClassParser(VariantAssembly assembly)
 	{
 		_assembly = assembly;
+		_expressionParser = new ExpressionParser(assembly);
 	}
 
 	public static void ParseDirectory(
@@ -51,6 +53,8 @@ public class ClassParser
 	{
 		_stream = stream;
 		
+		_expressionParser.SetStreamContext(stream);
+		
 		while (!_stream.EndOfStream)
 		{
 			Token head = _stream.Read();
@@ -68,6 +72,8 @@ public class ClassParser
 					$"Got unexpected token {head.TokenType} in class definition.");
 			}
 		}
+		
+		_expressionParser.ClearContext();
 
 		_stream = null;
 		_class = null;
@@ -75,39 +81,49 @@ public class ClassParser
 
 	private void ParseClass()
 	{
-		_class = CreateClass();
+		CreateClass();
 
 		ParseClassMembers();
 
 		_class.UserConstructor ??= new UserConstructor(_class, null);
 	}
 	
-	private UserClass CreateClass()
+	private void CreateClass()
 	{
 		Token nameToken = _stream.Consume(TokenType.Identifier);
 		string className = nameToken.Value.AsString();
 
-		// Parse base class
-		string prototypeBaseClass = _stream.TryConsume(TokenType.Colon)
-			? _stream.ConsumeIdentifer()
-			: null;
-		
-		var newClass = new UserClass(
-			className,
-			_assembly,
-			prototypeBaseClass,
-			nameToken.Location
-		);
+		if (className is VariantClass.Any)
+		{
+			throw new ParserException(nameToken,
+				$"Class name {className} is reserved.");
+		}
 
-		if (!_assembly.Classes.TryAdd(className, newClass))
+		if (_assembly.Classes.ContainsKey(className))
 		{
 			throw new ParserException(nameToken,
 				$"Class with name {className} has already been defined.");
 		}
 
-		_assembly.UserClasses.Add(newClass);
+		// Parse base class
+		string baseClassName = null;
+		
+		if (_stream.TryConsume(TokenType.Colon))
+		{
+			baseClassName = _stream.ConsumeIdentifer();
+		}
+		
+		_class = new UserClass(
+			className,
+			_assembly,
+			baseClassName,
+			nameToken.Location
+		);
 
-		return newClass;
+		_assembly.UserClasses.Add(_class);
+		_assembly.Classes.Add(className, _class);
+
+		_expressionParser.SetClassContext(_class);
 	}
 	
 	private void ParseClassMembers()
@@ -197,7 +213,7 @@ public class ClassParser
 		// Consume var
 		Token head = _stream.Read();
 
-		var names = new List<string>();
+		var nameList = new List<string>();
 
 		while (true)
 		{
@@ -205,7 +221,7 @@ public class ClassParser
 
 			RegisterMemberName(name);
 			
-			names.Add(name);
+			nameList.Add(name);
 
 			Token next = _stream.Peek();
 
@@ -224,23 +240,36 @@ public class ClassParser
 			_stream.Advance();
 		}
 
-		string pValueClass = _stream.TryConsume(TokenType.Colon)
-			? _stream.ConsumeIdentifer()
-			: null;
+		string valueClassName = null;
 
-		ArraySegment<Token> tokens = _stream.TryConsume(TokenType.Assign)
-			? GetStatementTokens(TokenType.Semicolon)
-			: ArraySegment<Token>.Empty;
+		if (_stream.TryConsume(TokenType.Colon))
+		{
+			valueClassName = _stream.ConsumeIdentifer();
+		}
+		
+		ArraySegment<Token> tokenBody = ArraySegment<Token>.Empty;
+
+		if (_stream.TryConsume(TokenType.Assign))
+		{
+			tokenBody = GetStatementTokens(TokenType.Semicolon);
+		}
 
 		ConsumeTerminator();
 
-		foreach (string name in names)
+		List<UserProperty> propertieList = _class.LocalUserProperties;
+
+		foreach (string name in nameList)
 		{
-			UserProperty property = isStatic
-				? new UserStaticProperty(name, _class, pValueClass, head.Location, tokens)
-				: new UserInstanceProperty(name, _class, pValueClass, head.Location, tokens);
+			var property = UserProperty.Create(
+				name,
+				_class,
+				isStatic,
+				valueClassName,
+				head.Location,
+				tokenBody
+			);
 		
-			_class.LocalUserProperties.Add(property);
+			propertieList.Add(property);
 		}
 	}
 	
@@ -249,14 +278,25 @@ public class ClassParser
 		Token head = _stream.Read();
 
 		OperatorOverload overload = default;
-		
-		string name = isOperator
-			? ParseOperatorName(out overload)
-			: _stream.ConsumeIdentifer();
+
+		string name;
+
+		if (isOperator)
+		{
+			name = ParseOperatorName(out overload);
+		}
+		else
+		{
+			name = _stream.ConsumeIdentifer();
+		}
 
 		RegisterMemberName(name);
 
-		(FunctionSignature signature, Variant[] defaultValues) = ParseFunctionSignature(true);
+		ParseFunctionSignature(
+			true,
+			out FunctionSignature signature,
+			out Variant[] defaultValueArray
+		);
 
 		if (isOperator)
 		{
@@ -265,12 +305,12 @@ public class ClassParser
 
 		ArraySegment<Token> tokens = GetFunctionBodyTokens();
 
-		UserFunction function = new UserFunction(
+		var function = new UserFunction(
 			name,
 			_class,
 			isStatic,
 			signature,
-			defaultValues,
+			defaultValueArray,
 			head.Location,
 			tokens
 		);
@@ -307,8 +347,7 @@ public class ClassParser
 			}
 		}
 
-		Expression expression = new ExpressionParser(_assembly, _class, null, 
-			ExpressionParsingMode.Statement, _stream).Parse();
+		Expression expression = _expressionParser.Parse(ExpressionParsingMode.Statement);
 		
 		ConsumeTerminator();
 
@@ -352,18 +391,22 @@ public class ClassParser
 
 		Token head = _stream.Read();
 		
-		(FunctionSignature signature, Variant[] defaultValues) = ParseFunctionSignature(false);
+		ParseFunctionSignature(
+			false,
+			out FunctionSignature signature,
+			out Variant[] defaultValueArray
+		);
 
 		ArraySegment<Token> baseCallTokens = GetBaseCallTokens();
 
 		ArraySegment<Token> bodyTokens = GetFunctionBodyTokens();
 
-		UserFunction function = new UserFunction(
+		var function = new UserFunction(
 			"new",
 			_class,
 			false,
 			signature,
-			defaultValues,
+			defaultValueArray,
 			head.Location,
 			bodyTokens
 		);
@@ -385,15 +428,16 @@ public class ClassParser
 		return _stream.Tokens.Slice(position, count);
 	}
 	
-	private (FunctionSignature, Variant[]) ParseFunctionSignature(bool allowReturnType)
+	private void ParseFunctionSignature(
+		bool allowReturnType,
+		out FunctionSignature signature,
+		out Variant[] defaultValueArray)
 	{
 		_stream.Consume(TokenType.OpenParen);
 
-		var argumentNames = new HashSet<string>();
-
-		var argumentList = new List<FunctionArgument>();
-
-		var defaultValueList = new List<Variant>();
+		HashSet<string> argumentNameSet     = [];
+		List<FunctionArgument> argumentList = [];
+		List<Variant> defaultValueList      = [];
 
 		if (!_stream.TryConsume(TokenType.CloseParen))
 		{
@@ -402,13 +446,18 @@ public class ClassParser
 				Token nameToken = _stream.Consume(TokenType.Identifier);
 				string name = nameToken.Value.AsString();
 
-				if (!argumentNames.Add(name))
+				if (!argumentNameSet.Add(name))
 				{
 					throw new ParserException(nameToken,
 						$"Class {_class} : Function argument '{name}' has already been defined.");
 				}
 			
-				string pValueClass = _stream.TryConsume(TokenType.Colon) ? _stream.ConsumeIdentifer() : null;
+				string valueClassName = null;
+
+				if (_stream.TryConsume(TokenType.Colon))
+				{
+					valueClassName = _stream.ConsumeIdentifer();
+				}
 
 				if (_stream.TryConsume(TokenType.Assign))
 				{
@@ -422,7 +471,7 @@ public class ClassParser
 			
 				var argument = new FunctionArgument(
 					name,
-					pValueClass,
+					valueClassName,
 					nameToken.Location
 				);
 				
@@ -439,30 +488,30 @@ public class ClassParser
 			_stream.Consume(TokenType.CloseParen);
 		}
 
-		string pReturnType = allowReturnType && _stream.TryConsume(TokenType.Arrow)
-			? _stream.ConsumeIdentifer()
-			: null;
+		string returnTypeName = null;
 
-		FunctionArgument[] arguments = argumentList.ToArray();
-
-		Variant[] defaultValues = defaultValueList.ToArray();
+		if (allowReturnType && _stream.TryConsume(TokenType.Arrow))
+		{
+			returnTypeName = _stream.ConsumeIdentifer();
+		}
 		
-		var signature = new FunctionSignature(
+		FunctionArgument[] arguments = argumentList.ToArray();
+		
+		signature = new FunctionSignature(
 			arguments,
-			arguments.Length - defaultValues.Length,
+			arguments.Length - defaultValueList.Count,
 			arguments.Length,
-			pReturnType
+			returnTypeName
 		);
 		
-		return (signature, defaultValues);
+		defaultValueArray = defaultValueList.ToArray();
 	}
 
 	private Variant ParseDefaultValue()
 	{
 		Token head = _stream.Peek();
-		
-		Expression expression =
-			new ExpressionParser(_assembly, _class, null, ExpressionParsingMode.Argument, _stream).Parse();
+
+		Expression expression = _expressionParser.Parse(ExpressionParsingMode.Argument);
 
 		if (!expression.IsConstantExpression())
 		{
@@ -622,29 +671,23 @@ public class ClassParser
 
 	private void ParseEnum()
 	{
-		_class = CreateClass();
+		CreateClass();
 
 		ParseEnumMembers();
 	}
 
 	private void ParseEnumMembers()
 	{
-		const string NamesName = "Names";
-		const string ValuesName = "Values";
-		const string EnumSizeName = "EnumSize";
+		const string NamesName = "Names", ValuesName = "Values", EnumSizeName = "EnumSize";
 		
 		_stream.Consume(TokenType.OpenBrace);
 		
-		var nameList = new List<string>();
-		var valueList = new List<double>();
-
-		RegisterMemberName(NamesName);
-		RegisterMemberName(ValuesName);
-		RegisterMemberName(EnumSizeName);
+		List<string> nameList  = [];
+		List<double> valueList = [];
 
 		if (!_stream.TryConsume(TokenType.CloseBrace))
 		{
-			double lastValue = -1;
+			double value = -1;
 		
 			while (!_stream.EndOfStream)
 			{
@@ -653,21 +696,18 @@ public class ClassParser
 
 				if (name is NamesName or ValuesName or EnumSizeName)
 				{
-					throw new ParserException(nameToken,
-						$"Enum value name '{name}' is invalid as it is a reserved name.");
+					throw new ParserException(nameToken, $"Enum value name '{name}' is invalid as it is a reserved name.");
 				}
 
 				RegisterMemberName(name);
-			
-				double value;
-			
+
 				if (_stream.TryConsume(TokenType.Assign))
 				{
-					value = lastValue = GetEnumValue();
+					value = GetNextEnumValue();
 				}
 				else
 				{
-					value = ++lastValue;
+					value++;
 				}
 				
 				var constant = new Constant(name, _class, value);
@@ -676,16 +716,23 @@ public class ClassParser
 				
 				nameList.Add(name);
 				valueList.Add(value);
+
+				Token next = _stream.Peek();
 			
-				if (_stream.Peek().TokenType == TokenType.CloseBrace)
+				if (next.TokenType is TokenType.CloseBrace)
 				{
 					break;
 				}
 
-				_stream.Consume(TokenType.Comma);
+				if (next.TokenType is not TokenType.Comma)
+				{
+					throw new ParserException(next, $"Expected comma seperating enum values, got {next}.");
+				}
+
+				_stream.Advance();
 			
 				// Allow trailing comma
-				if (_stream.Peek().TokenType == TokenType.CloseBrace)
+				if (_stream.Peek().TokenType is TokenType.CloseBrace)
 				{
 					break;
 				}
@@ -699,17 +746,15 @@ public class ClassParser
 		_class.CreateConstant(EnumSizeName, nameList.Count);
 	}
 
-	private double GetEnumValue()
+	private double GetNextEnumValue()
 	{
 		Token head = _stream.Peek();
 				
-		Expression expression = new ExpressionParser(_assembly, _class, null,
-			ExpressionParsingMode.Argument, _stream).Parse();
+		Expression expression = _expressionParser.Parse(ExpressionParsingMode.Argument);
 
 		if (!expression.IsConstantExpression())
 		{
-			throw new ParserException(head,
-				"Enum value had a non-constant expression.");
+			throw new ParserException(head, "Enum value had a non-constant expression.");
 		}
 
 		Variant result;
@@ -720,14 +765,12 @@ public class ClassParser
 		}
 		catch (Exception ex)
 		{
-			throw new ParserException(head,
-				$"Failed to evaluate enum expression.\n --> {ex.Message}");
+			throw new ParserException(head, $"Failed to evaluate enum expression.\n --> {ex.Message}");
 		}
 
 		if (result.VariantType != VariantType.Number)
 		{
-			throw new ParserException(head,
-				$"Enum value must be a Number, got {result.Class}.");
+			throw new ParserException(head, $"Enum value must be a Number, got {result.Class}.");
 		}
 
 		return result.AsDouble();

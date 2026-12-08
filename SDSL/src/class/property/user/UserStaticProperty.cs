@@ -2,26 +2,23 @@
 
 public class UserStaticProperty
 	: UserProperty
-	, ISourceLocated
 {
 	private Variant _value;
 	
 	public UserStaticProperty(
 		string name,
 		VariantClass parentClass,
-		string prototypeValueClass,
+		string valueClassName,
 		SourceLocation location,
-		ArraySegment<Token> tokens)
+		ArraySegment<Token> tokenBody)
 	: base(
 		name,
 		parentClass,
 		true,
-		prototypeValueClass,
-		location
-	)
-	{
-		Tokens = tokens;
-	}
+		valueClassName,
+		location,
+		tokenBody
+	) { }
 
 	public Variant Value
 	{

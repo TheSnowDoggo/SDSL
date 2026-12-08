@@ -2,9 +2,6 @@
 
 public class VariableAllocator
 {
-	// Useful for error locations
-	private readonly TokenStream _stream;
-	
 	// Maps all the variables currently defined to their stack location
 	private readonly Dictionary<string, int> _variableMap = [];
 	
@@ -14,14 +11,17 @@ public class VariableAllocator
 	// All the locations which are currently not in use
 	private readonly Stack<int> _freeLocations = [];
 
-	private int _variableCount;
+	private int _variableLength;
+	
+	// Useful for error locations
+	private TokenStream _stream;
 
-	public VariableAllocator(TokenStream stream)
+	public int VariableLength => _variableLength;
+
+	public void SetStreamContext(TokenStream stream)
 	{
 		_stream = stream;
 	}
-
-	public int VariableCount => _variableCount;
 
 	public void OpenScope()
 	{
@@ -66,18 +66,29 @@ public class VariableAllocator
         
 		variableNames.Add(name);
 
-		if (!_freeLocations.TryPop(out int location))
+		if (!_freeLocations.TryPop(out int variableIndex))
 		{
-			location = _variableCount++;
+			variableIndex = _variableLength++;
 		}
 
-		_variableMap.Add(name, location);
+		_variableMap.Add(name, variableIndex);
 
-		return location;
+		return variableIndex;
 	}
 	
 	public bool TryGetVariableLocation(string name, out int location)
 	{
 		return _variableMap.TryGetValue(name, out location);
+	}
+
+	public void ClearContext()
+	{
+		_variableMap.Clear();
+		_scopes.Clear();
+		_freeLocations.Clear();
+		
+		_variableLength = 0;
+
+		_stream = null;
 	}
 }

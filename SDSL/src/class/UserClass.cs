@@ -5,24 +5,24 @@ public class UserClass
 	, ISourceLocated
 {
 	private readonly VariantAssembly _assembly;
-	private readonly string          _prototypeBaseClass;
+	private readonly string _baseClassName;
 	private readonly SourceLocation  _location;
 	
 	public UserClass(
 		string name,
 		VariantAssembly assembly,
-		string prototypeBaseClass,
+		string baseClassName,
 		SourceLocation location)
 	: base(name, VariantType.Object)
 	{
 		_assembly = assembly;
-		_prototypeBaseClass = prototypeBaseClass;
+		_baseClassName = baseClassName;
 		_location = location;
 	}
 
 	public override VariantAssembly Assembly => _assembly;
 	
-	public string PrototypeBaseClass => _prototypeBaseClass;
+	public string BaseClassName => _baseClassName;
 	
 	public SourceLocation Location => _location;
 	

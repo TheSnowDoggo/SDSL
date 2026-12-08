@@ -14,7 +14,7 @@ public class NativeProperty
 	public NativeProperty(
 		string name,
 		VariantClass parentClass,
-		string prototypeValueClass,
+		string valueClassName,
 		bool isStatic,
 		Getter getter,
 		[AllowNull] Setter setter)
@@ -22,7 +22,7 @@ public class NativeProperty
 		name,
 		parentClass,
 		isStatic,
-		prototypeValueClass,
+		valueClassName,
 		SourceLocation.Native
 	)
 	{

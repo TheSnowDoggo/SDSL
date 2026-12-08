@@ -9,20 +9,20 @@ public abstract partial class Function
 	public const int AnyArgs = -1;
 
 	private readonly string _name;
-	private readonly VariantClass _localClass;
+	private readonly VariantClass _parentClass;
 	private readonly bool _isStatic;
 	private readonly FunctionSignature _signature;
 	private readonly SourceLocation _location;
 
 	protected Function(
 		string name,
-		VariantClass localClass,
+		VariantClass parentClass,
 		bool isStatic,
 		FunctionSignature signature,
 		SourceLocation location)
 	{
 		_name = name;
-		_localClass = localClass;
+		_parentClass = parentClass;
 		_isStatic = isStatic;
 		_signature = signature;
 		_location = location;
@@ -30,7 +30,7 @@ public abstract partial class Function
 
 	public string Name => _name;
 	
-	public VariantClass LocalClass => _localClass;
+	public VariantClass ParentClass => _parentClass;
 	
 	public bool IsStatic => _isStatic;
 	
@@ -38,7 +38,7 @@ public abstract partial class Function
 
 	public SourceLocation Location => _location;
 
-	public string FullName => $"{LocalClass.Name}.{_name}";
+	public string FullName => $"{ParentClass.Name}.{_name}";
 	
 	public Variant MemberInvoke(
 		Variant self,
@@ -49,9 +49,9 @@ public abstract partial class Function
 			throw new RuntimeException("Cannot call static function as a member function.");
 		}
 
-		if (!self.IsAssignableTo(_localClass))
+		if (!self.IsAssignableTo(_parentClass))
 		{
-			throw new RuntimeException($"Self parameter {self} is not assignable to class {_localClass}.");
+			throw new RuntimeException($"Self parameter {self} is not assignable to class {_parentClass}.");
 		}
 		
 		ValidateArguments(args);
@@ -90,7 +90,7 @@ public abstract partial class Function
 
 		sb.Append("func ");
 		
-		sb.Append(_localClass.Name);
+		sb.Append(_parentClass.Name);
 		sb.Append('.');
 		sb.Append(_name);
 

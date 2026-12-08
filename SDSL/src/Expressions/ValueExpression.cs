@@ -1,6 +1,7 @@
 namespace SDSL.Expressions;
 
-public class ValueExpression : Expression
+public class ValueExpression
+    : Expression
 {
     private readonly Variant _value;
     
@@ -19,8 +20,9 @@ public class ValueExpression : Expression
 
     public override bool IsConstantExpression()
     {
-        // Prevents overloaded functions from being executed in a const context.
-        return _value.VariantType != VariantType.Object;
+        // old: Prevents overloaded functions from being executed in a const context. _value.VariantType != VariantType.Object;
+        // new: idk why was not just true
+        return true;
     }
 
     public override string ToString()

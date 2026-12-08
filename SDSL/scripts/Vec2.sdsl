@@ -1,0 +1,165 @@
+# Represents a 2D Vector
+class Vec2 {
+    var x, y: Number;
+
+    new(x: Number, y: Number) {
+        self.x = x; self.y = y;
+    }
+
+    static func zero() -> Vec2 {
+        return new Vec2(0, 0);
+    }
+
+    static func one() -> Vec2 {
+        return new Vec2(1, 1);
+    }
+
+    static func i() -> Vec2 {
+        return new Vec2(1, 0);
+    }
+
+    static func j() -> Vec2 {
+        return new Vec2(0, 1);
+    }
+
+    operator +(v: Vec2) -> Vec2 {
+        return new Vec2(x + v.x, y + v.y);
+    }
+
+    operator -(v: Vec2) -> Vec2 {
+        return new Vec2(x - v.x, y - v.y);
+    }
+
+    operator u-() -> Vec2 {
+        return new Vec2(-x, -y);
+    }
+
+    operator *(other: Any) -> Vec2 {
+        switch other.type {
+            typeof(Number): {
+                var k: Number = other;
+                return new Vec2(x * k,  y * k);
+            }
+            typeof(Vec2): {
+                var v: Vec2 = other;
+                return new Vec2(x * v.x, y * v.y);
+            }
+            default: {
+                throw('Cannot multiply Vec2 with type {}.', other.type);
+            }
+        }
+    }
+
+    operator /(other: Any) -> Vec2 {
+        switch other.type {
+            typeof(Number): {
+                var k: Number = other;
+                return new Vec2(x / k,  y / k);
+            }
+            typeof(Vec2): {
+                var v: Vec2 = other;
+                return new Vec2(x / v.x, y / v.y);
+            }
+            default: {
+                throw('Cannot divide Vec2 with type {}.', other.type);
+            }
+        }
+    }
+
+    func length() -> Number {
+        return Math.sqrt(x * x + y * y);
+    }
+
+    func length_sq() -> Number {
+        return x * x + y * y;
+    }
+    
+    func unit() -> Vec2 {
+        var l := length();
+
+        return new Vec2(x / l, y / l);
+    }
+
+    func angle() -> Number {
+        return Math.atan2(y, x);
+    }
+
+    func dot(v: Vec2) -> Number {
+        return x * v.x + y * v.y;
+    }
+
+    func mul_v(v: Vec2) -> Vec2 {
+        return new Vec2(x * v.x, y * v.y);
+    }
+
+    func mul_k(k: Number) -> Vec2 {
+        return new Vec2(x * k,  y * k);
+    }
+
+    func floor() -> Vec2 {
+        return new Vec2(Math.floor(x), Math.floor(y));
+    }
+
+    func ceil() -> Vec2 {
+        return new Vec2(Math.ceil(x), Math.ceil(y));
+    }
+
+    func truncate() -> Vec2 {
+        return new Vec2(Math.truncate(x), Math.truncate(y));
+    }
+
+    func round(digits: Number = 0) -> Vec2 {
+        return new Vec2(Math.round(x, digits), Math.round(y, digits));
+    }
+
+    func abs() -> Vec2 {
+        return new Vec2(Math.abs(x), Math.abs(y));
+    }
+
+    func orth() -> Vec2 {
+        return new Vec2(-y, x);
+    }
+
+    func to_string() -> String {
+        return String.format('({}, {})', x, y);
+    }
+
+    func to_ij() -> String {
+        var sb := new StringBuilder();
+
+        switch x {
+            0: {}
+            1: { 
+                sb.append('i');
+            }
+            -1: {
+                sb.append('-i');
+            }
+            default: {
+                sb.append(x).append('i');
+            }
+        }
+
+        switch y {
+            0: {}
+            1: {
+                sb.append(' + j');
+            }
+            -1: {
+                sb.append(' - j');
+            }
+            default: {
+                if y > 0 {
+                    sb.append(' + ').append(y);
+                }
+                else {
+                    sb.append(' - ').append(-y);
+                }
+
+                sb.append('j');
+            }
+        }
+
+        return sb.to_string();
+    }
+}

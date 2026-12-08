@@ -6,22 +6,16 @@ namespace SDSL.Statements;
 public class DefineStatement
     : Statement
 {
-    private readonly int _index;
-    private readonly string _identifer;
-    private readonly VariantClass _variableClass;
+    private readonly VariableInfo _variableInfo;
     private readonly Expression _expression;
 
     public DefineStatement(
         SourceLocation location,
-        int index,
-        string identifier,
-        VariantClass variableClass,
+        VariableInfo variableInfo,
         Expression expression)
     : base(location)
     {
-        _index = index;
-        _identifer = identifier;
-        _variableClass = variableClass;
+        _variableInfo = variableInfo;
         _expression = expression;
     }
     
@@ -36,22 +30,22 @@ public class DefineStatement
         catch (Exception ex)
         {
             throw new RuntimeException(Location, 
-                $"Failed to initialize local variable '{_identifer}'.\n  --> {ex.Message}", ex);
+                $"Failed to initialize local variable '{_variableInfo.Name}'.\n  --> {ex.Message}", ex);
         }
 
-        VariantClass sClass = _variableClass;
+        VariantClass variableClass = _variableInfo.Class;
 
-        if (_variableClass == IncompleteClass.Implicit)
+        if (variableClass == IncompleteClass.Implicit)
         {
-            sClass = defaultValue.Class;
+            variableClass = defaultValue.Class;
         }
-        else if (!defaultValue.IsAssignableTo(_variableClass))
+        else if (!defaultValue.IsAssignableTo(variableClass))
         {
             throw new RuntimeException(Location,
-                $"Value of type {defaultValue.Class} is not assignable to variable '{_identifer}' of type {_variableClass}.");
+                $"Value of type {defaultValue.Class} is not assignable to variable '{_variableInfo.Name}' of type {variableClass}.");
         }
         
-        variables[_index] = new Variable(sClass, defaultValue);
+        variables[_variableInfo.Index] = new Variable(variableClass, defaultValue);
         
         return ReturnValue.None;
     }
@@ -62,12 +56,12 @@ public class DefineStatement
         
         sb.Append("var ");
 
-        sb.Append(_identifer);
+        sb.Append(_variableInfo.Name);
 
-        if (_variableClass != null)
+        if (_variableInfo.Class != null)
         {
             sb.Append(": ");
-            sb.Append(_variableClass);
+            sb.Append(_variableInfo.Class);
         }
 
         if (_expression != null)

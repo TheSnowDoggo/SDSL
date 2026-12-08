@@ -10,9 +10,9 @@ public class WhileStatement
     
     public WhileStatement(
         SourceLocation location,
-        Statement[] statements,
+        Statement[] statementBlock,
         Expression condition)
-    : base(location, statements)
+    : base(location, statementBlock)
     {
         _condition = condition;
     }
@@ -38,9 +38,9 @@ public class WhileStatement
                 break;
             }
             
-            for (int i = 0; i < _statements.Length; i++)
+            for (int i = 0; i < StatementBlock.Length; i++)
             {
-                ReturnValue returnValue = _statements[i].Invoke(variables);
+                ReturnValue returnValue = StatementBlock[i].Invoke(variables);
 
                 switch (returnValue.ReturnValueType)
                 {
@@ -49,7 +49,7 @@ public class WhileStatement
                 case ReturnValueType.Break:
                     return ReturnValue.None;
                 case ReturnValueType.Continue:
-                    i = _statements.Length; // skip to end
+                    i = StatementBlock.Length; // skip to end
                     break;
                 }
             }

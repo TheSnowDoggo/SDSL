@@ -41,11 +41,11 @@ public abstract partial class VariantClass
 	
 	public abstract Function Constructor { get; }
 	
+	public abstract bool IsNative { get; }
+	
 	public abstract IReadOnlyList<Function> LocalFunctions { get; }
 	public abstract IReadOnlyList<Property> LocalProperties { get; }
 	public abstract IReadOnlyList<Constant> LocalConstants { get; }
-	
-	public abstract bool IsNative { get; }
 	
 	public static Variant GetDefaultValue(
 		VariantClass variantClass)

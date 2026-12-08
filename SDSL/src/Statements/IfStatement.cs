@@ -11,10 +11,10 @@ public class IfStatement
     
     public IfStatement(
         SourceLocation location,
-        Statement[] statements,
+        Statement[] statementBlock,
         Expression condition,
         BlockStatement elseBlock)
-    : base(location, statements)
+    : base(location, statementBlock)
     {
         _condition = condition;
         _elseBlock = elseBlock;
