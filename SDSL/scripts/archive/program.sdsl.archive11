@@ -1,0 +1,32 @@
+class Program {
+    static func main() {
+        var die := new Die(20);
+
+        var results := new Array(10);
+
+        for i in range(results.size) {
+            results[i] = die.roll();
+        }
+
+        printl(results);
+        printl(die);
+    }
+}
+
+class Die {
+    var sides: Number;
+
+    new(sides: Number) {
+        assert(Number.is_positive_int(sides), 'Sides must be a positive integer.');
+
+        self.sides = sides;
+    }
+
+    func roll() -> Number {
+        return Random.shared.nexti(sides) + 1;
+    }
+
+    func to_string() -> String {
+        return String.format('D{}', sides);
+    }
+}

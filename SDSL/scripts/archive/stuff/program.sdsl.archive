@@ -1,0 +1,23 @@
+class Program {
+    static func main() {
+        wall_question();
+    }
+
+    static func wall_question() {
+        var m = 0.5;
+        var e = 1 / 2;
+        var W = new Vec2(1, -1).unit();
+        var U = new Vec2(-4, -2);
+
+        var I = W.orth().unit();
+
+        var V = W * U.dot(W) + I * e * U.dot(-I);
+
+        printl(V.round(8).to_ij()); 
+
+        var ke_i = 0.5 * m * U.length_sq();
+        var ke_f = 0.5 * m * V.length_sq();
+
+        printf('Initial KE: {} Final KE: {} Loss: {}', Math.round(ke_i, 8), Math.round(ke_f, 8), Math.round(ke_i - ke_f, 8));
+    }
+}
